@@ -122,10 +122,7 @@ export function ShopCarousel() {
                             >
                                 <Button
                                     size="lg"
-                                    className="gap-2 bg-gradient-to-r from-gray-800/60 to-gray-900/60 border border-gray-700/40 backdrop-blur-sm hover:bg-gray-800/80 transition-all duration-300 shadow-lg group"
-                                    style={{
-                                        boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.1), inset 0 -1px 0 rgba(0,0,0,0.2), 0 2px 8px rgba(0,0,0,0.3)'
-                                    }}
+                                    className="gap-2 glass-btn transition-all duration-300 group"
                                 >
                                     <span className={`bg-clip-text text-transparent bg-gradient-to-r ${slides[current].color} font-orbitron tracking-wider`}>
                                         {slides[current].cta}

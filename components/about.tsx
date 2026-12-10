@@ -135,10 +135,7 @@ export default function About() {
                   el.scrollIntoView({ behavior: 'smooth' });
                 }
               }}
-              className="flex items-center gap-3 px-3 py-1.5 rounded-md bg-gradient-to-r from-gray-800/60 to-gray-900/60 border border-gray-700/40 backdrop-blur-sm hover:bg-gray-800/80 transition-all duration-300 cursor-pointer group font-bold text-base text-white relative shadow-lg w-max"
-              style={{
-                boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.1), inset 0 -1px 0 rgba(0,0,0,0.2), 0 2px 8px rgba(0,0,0,0.3)'
-              }}
+              className="flex items-center gap-3 px-3 py-1.5 rounded-lg glass-btn glass-btn--green cursor-pointer group font-bold text-base text-white w-max"
               aria-label="Navigate to contact section"
             >
               <motion.span

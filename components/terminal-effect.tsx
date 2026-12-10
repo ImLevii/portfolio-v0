@@ -442,9 +442,7 @@ export default function TerminalEffect({
   const [currentCharIndex, setCurrentCharIndex] = useState(0)
   const [cursorVisible, setCursorVisible] = useState(true)
   const [showCommands, setShowCommands] = useState(false)
-  const [scanlinePosition, setScanlinePosition] = useState(0)
   const [isTyping, setIsTyping] = useState(false)
-  const [particles, setParticles] = useState<Array<{ id: number, x: number, y: number, vx: number, vy: number, life: number, type: string }>>([])
   const [currentTime, setCurrentTime] = useState("")
   const [currentDate, setCurrentDate] = useState("")
   const [isClient, setIsClient] = useState(false)
@@ -462,8 +460,6 @@ export default function TerminalEffect({
   const [manualModeSwitch, setManualModeSwitch] = useState(false)
   const [hoverEffect, setHoverEffect] = useState(false)
   const [keyPressEffect, setKeyPressEffect] = useState(false)
-  const [ambientGlow, setAmbientGlow] = useState(0)
-  const [circuitPattern, setCircuitPattern] = useState(0)
   const [xrpData, setXrpData] = useState<{ price: number, change24h: number, history: number[] } | null>(null)
   const [xrpLoading, setXrpLoading] = useState(false)
   const [showXrpChart, setShowXrpChart] = useState(false)
@@ -481,7 +477,8 @@ export default function TerminalEffect({
 
   // Use custom hook for mobile detection
   const isMobile = useIsMobile()
-  const particlesRef = useRef(particles)
+  // Particles live in a ref - they're drawn to canvas, so React never needs to re-render for them
+  const particlesRef = useRef<Array<{ id: number, x: number, y: number, vx: number, vy: number, life: number, type: string }>>([])
 
   // Client-side only initialization
   useEffect(() => {
@@ -508,24 +505,11 @@ export default function TerminalEffect({
       setCpuUsage(Math.random() * 100)
       const newStatus = Math.random() > 0.7 ? 'offline' : 'online'
       setNetworkStatus(newStatus)
-      console.log('Network status changed to:', newStatus) // Debug log
     }, 2000)
-
-    // Ambient glow animation
-    const glowInterval = setInterval(() => {
-      setAmbientGlow(prev => (prev + 0.02) % (Math.PI * 2))
-    }, 50)
-
-    // Circuit pattern animation
-    const circuitInterval = setInterval(() => {
-      setCircuitPattern(prev => (prev + 0.01) % 100)
-    }, 100)
 
     return () => {
       clearTimeout(demoTimeout)
       clearInterval(systemInterval)
-      clearInterval(glowInterval)
-      clearInterval(circuitInterval)
     }
   }, [])
 
@@ -634,11 +618,12 @@ export default function TerminalEffect({
     resizeCanvas()
     window.addEventListener('resize', resizeCanvas)
 
+    let animationId = 0
     const animateParticles = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height)
 
-      setParticles(prevParticles => {
-        const updatedParticles = prevParticles
+      {
+        const updatedParticles = particlesRef.current
           .map(particle => ({
             ...particle,
             x: particle.x + particle.vx,
@@ -662,8 +647,8 @@ export default function TerminalEffect({
           })
         }
 
-        return updatedParticles
-      })
+        particlesRef.current = updatedParticles
+      }
 
       // Draw particles with enhanced effects
       particlesRef.current.forEach(particle => {
@@ -691,13 +676,14 @@ export default function TerminalEffect({
         }
       })
 
-      requestAnimationFrame(animateParticles)
+      animationId = requestAnimationFrame(animateParticles)
     }
 
-    const animationId = requestAnimationFrame(animateParticles)
+    animationId = requestAnimationFrame(animateParticles)
 
     return () => {
       cancelAnimationFrame(animationId)
+      particlesRef.current = []
       window.removeEventListener('resize', resizeCanvas)
     }
   }, [showParticles])
@@ -718,7 +704,13 @@ export default function TerminalEffect({
     resizeCanvas()
     window.addEventListener('resize', resizeCanvas)
 
+    const start = performance.now()
     const drawCircuit = () => {
+      if (document.hidden) return
+      // Same rates as the old 50ms/100ms state tickers, computed from elapsed time
+      const elapsed = (performance.now() - start) / 1000
+      const ambientGlow = (elapsed * 0.4) % (Math.PI * 2)
+      const circuitPattern = (elapsed * 0.1) % 100
       ctx.clearRect(0, 0, canvas.width, canvas.height)
 
       const gridSize = 30
@@ -766,12 +758,7 @@ export default function TerminalEffect({
       clearInterval(interval)
       window.removeEventListener('resize', resizeCanvas)
     }
-  }, [ambientGlow, circuitPattern])
-
-  // Update particles ref when particles state changes
-  useEffect(() => {
-    particlesRef.current = particles
-  }, [particles])
+  }, [isMobile])
 
   // Handle XRP data display when fetched
   useEffect(() => {
@@ -816,15 +803,6 @@ export default function TerminalEffect({
     } finally {
       setXrpLoading(false)
     }
-  }, [])
-
-  // Enhanced scanline animation
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setScanlinePosition((prev) => (prev + 1.5) % 100)
-    }, 30)
-
-    return () => clearInterval(interval)
   }, [])
 
   // Handle typing animation
@@ -1261,18 +1239,18 @@ export default function TerminalEffect({
         }}
       />
 
-      {/* Moving light-sweep scanline */}
+      {/* Moving light-sweep scanline (CSS-animated, no React re-renders) */}
+      <div className="absolute inset-0 pointer-events-none z-20 terminal-sweep" aria-hidden="true">
       <div
-        className="absolute left-0 right-0 pointer-events-none z-20"
+        className="absolute left-0 right-0 top-0"
         style={{
           height: '1px',
-          top: `${scanlinePosition}%`,
-          transition: 'top 0.03s linear',
           background: 'linear-gradient(to right, transparent 0%, rgba(239,68,68,0.35) 20%, rgba(239,68,68,0.55) 50%, rgba(239,68,68,0.35) 80%, transparent 100%)',
           boxShadow: '0 0 8px rgba(239,68,68,0.35), 0 0 2px rgba(239,68,68,0.7)',
           filter: 'blur(0.5px)',
         }}
       />
+      </div>
 
       {/* Terminal frame with enhanced styling and depth */}
       <motion.div

@@ -33,11 +33,16 @@ export function SeasonalEffects({ config }: SeasonalEffectsProps) {
 
         // Pre-initialize audio objects so they are ready for the click handler
         if (!melodyRef.current) {
-            melodyRef.current = new Audio("/sounds/christmas-melody.mp3")
+            melodyRef.current = new Audio()
+            // Don't download the 2.5MB track until the user actually plays it
+            melodyRef.current.preload = "none"
+            melodyRef.current.src = "/sounds/christmas-melody.mp3"
             melodyRef.current.loop = true
         }
         if (!impactRef.current) {
-            impactRef.current = new Audio("/sounds/christmas-impact.mp3")
+            impactRef.current = new Audio()
+            impactRef.current.preload = "none"
+            impactRef.current.src = "/sounds/christmas-impact.mp3"
         }
     }, [])
 

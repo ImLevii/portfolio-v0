@@ -379,10 +379,7 @@ export default function Contact() {
               <div className="flex gap-4">
                 <button
                   type="submit"
-                  className="flex items-center gap-3 px-3 py-1.5 rounded-md bg-gradient-to-r from-gray-800/60 to-gray-900/60 border border-gray-700/40 backdrop-blur-sm hover:bg-gray-800/80 transition-all duration-300 cursor-pointer group font-bold text-base relative shadow-lg disabled:opacity-60 disabled:cursor-not-allowed"
-                  style={{
-                    boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.1), inset 0 -1px 0 rgba(0,0,0,0.2), 0 2px 8px rgba(0,0,0,0.3)'
-                  }}
+                  className="flex items-center gap-3 px-3 py-1.5 rounded-md glass-btn transition-all duration-300 cursor-pointer group font-bold text-base relative disabled:opacity-60 disabled:cursor-not-allowed"
                   disabled={loading || status?.type === 'success'}
                 >
                   <AnimatePresence mode="wait">

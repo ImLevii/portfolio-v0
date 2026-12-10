@@ -91,12 +91,9 @@ export function ProductCard({ product }: ProductCardProps) {
                         className={cn(
                             "h-8 gap-2 border shadow-lg transition-all group/btn",
                             product.stock > 0
-                                ? "bg-gradient-to-r from-gray-800/60 to-gray-900/60 border-gray-700/40 hover:bg-gray-800/80 text-white"
+                                ? "glass-btn glass-btn--green text-white"
                                 : "bg-gray-800 border-gray-700 text-gray-500 cursor-not-allowed"
                         )}
-                        style={product.stock > 0 ? {
-                            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.1), inset 0 -1px 0 rgba(0,0,0,0.2), 0 2px 8px rgba(0,0,0,0.3)'
-                        } : {}}
                     >
                         <ShoppingCart className={cn("h-3.5 w-3.5 transition-colors", product.stock > 0 ? "text-green-500 group-hover/btn:text-green-400" : "text-gray-500")} />
                         <span className={cn(

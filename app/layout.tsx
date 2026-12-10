@@ -17,7 +17,9 @@ const inter = Inter({
 const orbitron = Orbitron({
   subsets: ["latin"],
   variable: "--font-orbitron",
-  weight: ["400", "500", "600", "700", "800", "900"],
+  // Orbitron is a variable font: omitting `weight` ships one file covering 400-900
+  // instead of six separate static weight files.
+  display: "swap",
 })
 
 export const metadata: Metadata = {
@@ -42,6 +44,7 @@ import { auth } from "@/auth"
 import { getSeasonalSettings } from "@/actions/seasonal-settings"
 import { getChatSettings } from "@/actions/chat-settings"
 import { getRoles } from "@/actions/roles"
+import { getRecentMessages } from "@/actions/chat"
 
 
 export default async function RootLayout({
@@ -49,16 +52,13 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const session = await auth()
-  const seasonalSettings = await getSeasonalSettings()
-
-  const chatSettings = await getChatSettings()
-
-  /* Fetch initial data for chat to appear loaded instantly */
-  const { getRecentMessages } = await import("@/actions/chat")
-  const [initialMessages, roles] = await Promise.all([
+  // All independent - fetch in parallel instead of 4 sequential round-trips
+  const [session, seasonalSettings, chatSettings, initialMessages, roles] = await Promise.all([
+    auth(),
+    getSeasonalSettings(),
+    getChatSettings(),
     getRecentMessages(),
-    getRoles()
+    getRoles(),
   ])
 
   return (

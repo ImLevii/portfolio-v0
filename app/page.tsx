@@ -7,48 +7,7 @@ import DebugMatrixWrapper from './components/debug-matrix-wrapper'
 import { getProjectsSection, getVisibleProjects } from "@/lib/projects"
 
 export default async function Home() {
-  // Start DB reads now so they run in parallel with the geo lookup below (neither rejects)
-  const projectsDataPromise = Promise.all([getVisibleProjects(), getProjectsSection()])
-
-  // Get IP address from headers (works on Vercel, fallback to demo IP)
-  let ip = null
-  if (typeof window === 'undefined') {
-    // @ts-ignore
-    ip = (globalThis.headers?.get('x-forwarded-for') || '').split(',')[0] || null
-  }
-  // Fallback for local dev
-  if (!ip || ip === '::1' || ip === '127.0.0.1') ip = ''
-
-  // Fetch geolocation data from ipinfo.io with timeout protection
-  let geo = null
-  try {
-    const controller = new AbortController()
-    const timeoutId = setTimeout(() => controller.abort(), 3000) // 3 second timeout
-    
-    const res = await fetch(`https://ipinfo.io/${ip}?token=febca1646e0805`, { 
-      next: { revalidate: 60 },
-      signal: controller.signal
-    })
-    
-    clearTimeout(timeoutId)
-    
-    if (res.ok) {
-      const data = await res.json()
-      geo = {
-        ip: data.ip,
-        city: data.city,
-        region: data.region,
-        country: data.country,
-        privacy: data.privacy
-      }
-    }
-  } catch (e) {
-    // Silently fail - geo features are optional
-    console.error('Geolocation fetch failed:', e instanceof Error ? e.message : 'Unknown error')
-    geo = null
-  }
-
-  const [projects, projectsSection] = await projectsDataPromise
+  const [projects, projectsSection] = await Promise.all([getVisibleProjects(), getProjectsSection()])
 
   return (
     <main className="min-h-screen bg-black text-white overflow-hidden font-bold relative">
@@ -100,7 +59,7 @@ export default async function Home() {
 
       {/* Content */}
       <div className="relative z-10">
-        <Hero geo={geo || undefined} />
+        <Hero />
         <div className="section-divider mx-8 md:mx-16" aria-hidden="true" />
         <About />
         <div className="section-divider mx-8 md:mx-16" aria-hidden="true" />

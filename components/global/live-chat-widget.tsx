@@ -11,16 +11,17 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { cn } from "@/lib/utils"
 
 import { type ChatSettingsConfig } from "@/actions/chat-settings"
-import { updatePresence, getOnlineCount, setTypingStatus, getTypingUsers } from "@/actions/presence"
-import { createTicket, getTicket, getUserTickets, closeTicket } from "@/actions/tickets"
-import { getAnnouncement, type AnnouncementConfig } from "@/actions/announcements"
+import { setTypingStatus, getTypingUsers } from "@/actions/presence"
+import { pollChat } from "@/actions/chat-poll"
+import { createTicket, getUserTickets, closeTicket } from "@/actions/tickets"
+import { type AnnouncementConfig } from "@/actions/announcements"
 import { getActiveSponsoredMessage, type SponsoredMessageData } from "@/actions/sponsored"
 import { SponsoredMessageCard } from "@/components/global/sponsored-message-card"
 import { SimpleEmojiPicker } from "@/components/global/simple-emoji-picker"
 import { playMessageSound, unlockAudioContext, playSendSound, playTypingSound } from "@/lib/audio"
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { getRecentMessages, sendMessage, addReaction, deleteMessage, clearChat, getChatUserProfile, type ChatMessageData, getChatProducts } from "@/actions/chat"
+import { sendMessage, addReaction, deleteMessage, clearChat, getChatUserProfile, type ChatMessageData, getChatProducts } from "@/actions/chat"
 import { uploadChatMedia } from "@/actions/upload"
 import { ChatUserProfileCard } from "@/components/global/chat-user-profile-card"
 import { showTerminalToast } from "@/components/global/terminal-toast"
@@ -193,17 +194,17 @@ export function LiveChatWidget({ user, config, initialMessages = [], initialTick
         lastMessageIdRef.current = null
 
         const pollData = async () => {
-            // ... (Presence & Count logic same)A
-            if (presenceId) await updatePresence(presenceId)
+            // One batched server round-trip (presence + count + messages + announcement)
+            const poll = await pollChat(presenceId, activeTicket?.id ?? null)
             if (!isCurrent) return
 
-            const { count } = await getOnlineCount()
-            if (isCurrent) setOnlineCount(count > 0 ? count : 1)
+            const { count } = poll
+            setOnlineCount(count > 0 ? count : 1)
 
             // ... (Get Messages Logic)
             let dbMessages: ChatMessageData[] = []
             if (activeTicket) {
-                const ticketData = await getTicket(activeTicket.id)
+                const ticketData = poll.ticket
 
                 if (!ticketData) {
                     // Ticket has been deleted
@@ -250,12 +251,12 @@ export function LiveChatWidget({ user, config, initialMessages = [], initialTick
                     }))
                 }
             } else {
-                dbMessages = await getRecentMessages()
+                dbMessages = poll.messages ?? []
             }
             if (!isCurrent) return
 
             // 4. Get Announcement context
-            const latestAnnouncement = await getAnnouncement()
+            const latestAnnouncement = poll.announcement
 
             // Check for expiration
             let validAnnouncement = latestAnnouncement
@@ -287,16 +288,14 @@ export function LiveChatWidget({ user, config, initialMessages = [], initialTick
             }
 
             // 5. Sponsored Message Injection Logic
-            if (!activeTicket && view === 'chat') {
+            // Only while the chat is actually visible; injection frequency is measured in minutes,
+            // so a 30s DB check is plenty responsive.
+            if (!activeTicket && view === 'chat' && isOpen && !isMinimized) {
                 const now = Date.now()
-                // Throttle DB checks to every 10 seconds (was 60) for better responsiveness
-                // We use a separate ref for the "check" vs the "injection"
-                if (!lastSponsoredCheckRef.current || now - lastSponsoredCheckRef.current > 10 * 1000) {
+                if (!lastSponsoredCheckRef.current || now - lastSponsoredCheckRef.current > 30 * 1000) {
                     lastSponsoredCheckRef.current = now // Update check time immediately
-                    console.log("SPONSORED_DEBUG: Sponsored Check initiated.")
                     // Fetch to see what's active
                     const sponsored = await getActiveSponsoredMessage()
-                    console.log("SPONSORED_DEBUG: Fetched sponsored message:", sponsored)
 
                     if (sponsored && isCurrent) {
                         // Check if enough time passed since LAST INJECTION based on THIS message's frequency
@@ -304,10 +303,7 @@ export function LiveChatWidget({ user, config, initialMessages = [], initialTick
                         const frequencyMs = (sponsored.frequency || 15) * 60 * 1000
                         const timeSinceLast = now - lastSponsoredTimeRef.current
 
-                        console.log(`SPONSORED_DEBUG: Time since last: ${timeSinceLast}ms, Required: ${frequencyMs}ms`)
-
                         if (timeSinceLast > frequencyMs) {
-                            console.log("SPONSORED_DEBUG: INJECTING MESSAGE NOW")
                             const newMessage: ChatMessage = {
                                 id: `sponsored-${now}`,
                                 text: sponsored.title,
@@ -320,8 +316,6 @@ export function LiveChatWidget({ user, config, initialMessages = [], initialTick
                             }
                             setLocalSystemMessages(prev => [...prev, newMessage])
                             lastSponsoredTimeRef.current = now
-                        } else {
-                            console.log("SPONSORED_DEBUG: Not time yet.")
                         }
                     }
                 }
@@ -335,13 +329,6 @@ export function LiveChatWidget({ user, config, initialMessages = [], initialTick
                     )
 
                     // Deep compare to prevent re-renders if nothing changed
-                    // Since specific object references change, we compare structure
-                    const prevStr = JSON.stringify(prev.map(m => ({ id: m.id, reactions: m.reactions })))
-                    const nextStr = JSON.stringify(nextAll.map(m => ({ id: m.id, reactions: m.reactions })))
-
-                    // Optimization: If IDs and Reactions are same, text is likely same (chats are append-only usually)
-                    // But for safety, full compare might be safer but slower. 
-                    // Let's settle on a "smart" compare: standard JSON stringify of the whole array is fast enough for <100 msgs.
                     if (JSON.stringify(prev) === JSON.stringify(nextAll)) {
                         return prev
                     }
@@ -352,15 +339,37 @@ export function LiveChatWidget({ user, config, initialMessages = [], initialTick
         }
 
 
-        // Initial call
-        pollData()
+        // Adaptive polling: fast while the chat is open, slow heartbeat while closed
+        // (keeps presence + unread badge alive), paused while the tab is hidden.
+        // setTimeout chaining guarantees requests never overlap.
+        const delay = isOpen && !isMinimized ? 2000 : 20000
+        let timer: ReturnType<typeof setTimeout> | undefined
 
-        // Poll every 1 second for "Live" feel
-        const interval = setInterval(pollData, 1000)
+        const tick = async () => {
+            if (document.hidden) return // resumed by visibilitychange
+            try {
+                await pollData()
+            } catch {
+                // network/server hiccup - try again next tick
+            } finally {
+                if (isCurrent) timer = setTimeout(tick, delay)
+            }
+        }
+
+        const onVisibility = () => {
+            if (!document.hidden && isCurrent) {
+                clearTimeout(timer)
+                tick()
+            }
+        }
+
+        tick()
+        document.addEventListener("visibilitychange", onVisibility)
 
         return () => {
             isCurrent = false
-            clearInterval(interval)
+            clearTimeout(timer)
+            document.removeEventListener("visibilitychange", onVisibility)
         }
     }, [activeTicket, isOpen, isMinimized, view, localSystemMessages]) // Added view and localSystemMessages to deps
 

@@ -20,16 +20,21 @@ export async function updatePresence(id: string) {
     }
 }
 
+let lastPresenceCleanup = 0
+
 export async function getOnlineCount() {
     try {
         // Define "online" as seen in the last 60 seconds
         const cutoff = new Date(Date.now() - 60 * 1000)
 
-        // Clean up old records (optional optimization to keep table small)
-        // In a real high-scale app, this would be a cron job
-        await prisma.presence.deleteMany({
-            where: { lastSeen: { lt: cutoff } }
-        })
+        // Clean up old records at most once a minute per instance (the count below
+        // already filters by cutoff, so this is only housekeeping, not correctness)
+        if (Date.now() - lastPresenceCleanup > 60 * 1000) {
+            lastPresenceCleanup = Date.now()
+            await prisma.presence.deleteMany({
+                where: { lastSeen: { lt: cutoff } }
+            })
+        }
 
         const count = await prisma.presence.count({
             where: { lastSeen: { gt: cutoff } }

@@ -86,10 +86,7 @@ export function SignUpForm() {
                 <Button
                     type="submit"
                     disabled={loading}
-                    className="w-full bg-gradient-to-r from-gray-800/60 to-gray-900/60 border border-gray-700/40 backdrop-blur-sm hover:bg-gray-800/80 transition-all duration-300 shadow-lg group h-12 mt-2"
-                    style={{
-                        boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.1), inset 0 -1px 0 rgba(0,0,0,0.2), 0 2px 8px rgba(0,0,0,0.3)'
-                    }}
+                    className="w-full glass-btn glass-btn--green group h-12 mt-2"
                 >
                     <span className="bg-clip-text text-transparent bg-gradient-to-r from-green-400 to-emerald-600 font-orbitron tracking-wider text-sm font-bold group-hover:from-green-300 group-hover:to-emerald-500">
                         {loading ? "CREATING ACCOUNT..." : "SIGN UP"}

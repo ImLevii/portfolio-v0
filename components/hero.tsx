@@ -6,7 +6,6 @@ import { motion } from "framer-motion"
 import Image from "next/image"
 import TerminalEffect from "./terminal-effect"
 import dynamic from "next/dynamic"
-import { useThrottle } from "@/hooks/use-throttle"
 import { useIsMobile } from "@/hooks/use-is-mobile"
 
 const AnimatedShowcaseIcon = ({ size = 20, color = "#f87171" }) => (
@@ -221,64 +220,47 @@ type HeroProps = {
   }
 }
 
-export default function Hero({ geo }: HeroProps) {
+export default function Hero(_props: HeroProps) {
   const containerRef = useRef<HTMLDivElement>(null)
-  const [cursorPosition, setCursorPosition] = useState({ x: 0.5, y: 0.5 })
-  const [dimensions, setDimensions] = useState({ width: 0, height: 0 })
   const [isClient, setIsClient] = useState(false)
 
   const isMobile = useIsMobile()
 
-  const throttledCursorPosition = useThrottle(cursorPosition, 30)
-  const throttledDimensions = useThrottle(dimensions, 100)
-
-  // Set isClient to true when component mounts
   useEffect(() => {
     setIsClient(true)
   }, [])
 
-  // Handle resize and initial dimensions
+  // Cursor parallax: write CSS variables directly (rAF-batched) instead of setState,
+  // so mouse movement never re-renders the hero tree.
   useEffect(() => {
-    const updateDimensions = () => {
-      if (containerRef.current) {
-        setDimensions({
-          width: window.innerWidth,
-          height: window.innerHeight,
-        })
-      }
+    let frame = 0
+    let lastX = 0.5
+    let lastY = 0.5
+
+    const apply = () => {
+      frame = 0
+      const el = containerRef.current
+      if (!el) return
+      el.style.setProperty("--cx", lastX.toFixed(4))
+      el.style.setProperty("--cy", lastY.toFixed(4))
+      el.style.setProperty("--mouse-x", `${(lastX - 0.5) * 20}px`)
+      el.style.setProperty("--mouse-y", `${(lastY - 0.5) * 20}px`)
     }
 
-    // Set initial dimensions
-    updateDimensions()
-
-    // Add event listeners
-    window.addEventListener("resize", updateDimensions)
-
-    return () => {
-      window.removeEventListener("resize", updateDimensions)
-    }
-  }, [])
-
-  // Handle mouse movement
-  useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
-      if (!containerRef.current) return
-
-      const { clientX, clientY } = e
-      const { left, top, width, height } = containerRef.current.getBoundingClientRect()
-
-      const x = (clientX - left) / width
-      const y = (clientY - top) / height
-
-      setCursorPosition({ x, y })
-
-      // Update CSS variables for parallax effect
-      containerRef.current.style.setProperty("--mouse-x", `${(x - 0.5) * 20}px`)
-      containerRef.current.style.setProperty("--mouse-y", `${(y - 0.5) * 20}px`)
+      const el = containerRef.current
+      if (!el) return
+      const { left, top, width, height } = el.getBoundingClientRect()
+      lastX = (e.clientX - left) / width
+      lastY = (e.clientY - top) / height
+      if (!frame) frame = requestAnimationFrame(apply)
     }
 
-    document.addEventListener("mousemove", handleMouseMove)
-    return () => document.removeEventListener("mousemove", handleMouseMove)
+    document.addEventListener("mousemove", handleMouseMove, { passive: true })
+    return () => {
+      document.removeEventListener("mousemove", handleMouseMove)
+      if (frame) cancelAnimationFrame(frame)
+    }
   }, [])
 
   // Smooth scroll handler for hero buttons
@@ -317,7 +299,7 @@ export default function Hero({ geo }: HeroProps) {
           <div
             className="absolute inset-0 bg-black"
             style={{
-              transform: `translate(${(cursorPosition.x - 0.5) * -10}px, ${(cursorPosition.y - 0.5) * -10}px)`,
+              transform: "translate(calc((var(--cx, 0.5) - 0.5) * -10px), calc((var(--cy, 0.5) - 0.5) * -10px))",
               transition: "transform 0.3s ease-out",
             }}
           >
@@ -347,7 +329,7 @@ export default function Hero({ geo }: HeroProps) {
         <div
           className="absolute inset-0 bg-gradient-radial from-blue-500/10 to-transparent opacity-50 z-40 font-bold"
           style={{
-            backgroundPosition: `${cursorPosition.x * 100}% ${cursorPosition.y * 100}%`,
+            backgroundPosition: "calc(var(--cx, 0.5) * 100%) calc(var(--cy, 0.5) * 100%)",
             backgroundSize: "100% 100%",
             transition: "background-position 0.5s ease-out",
           }}
@@ -485,22 +467,17 @@ export default function Hero({ geo }: HeroProps) {
               <a
                 href="#projects"
                 onClick={(e) => handleHeroButtonClick(e, '#projects')}
-                className="flex items-center gap-3 px-3 py-1.5 rounded-md bg-gradient-to-r from-gray-800/60 to-gray-900/60 border border-gray-700/40 backdrop-blur-sm hover:bg-gray-800/80 transition-all duration-300 cursor-pointer group font-bold text-base text-white relative shadow-lg"
-                style={{
-                  boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.1), inset 0 -1px 0 rgba(0,0,0,0.2), 0 2px 8px rgba(0,0,0,0.3)'
-                }}
+                className="glass-btn glass-btn--red group flex items-center gap-2.5 pl-1.5 pr-4 py-1.5 rounded-xl cursor-pointer"
               >
-                <AnimatedShowcaseIcon />
+                <span className="glass-btn__icon">
+                  <AnimatedShowcaseIcon size={18} />
+                </span>
                 <motion.span
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ duration: 0.7, delay: 0.1 }}
-                  className="relative z-10 uppercase font-bold tracking-wider text-[10px] sm:text-xs font-orbitron"
-                  style={{
-                    color: '#ef4444',
-                    textShadow: '0 0 8px rgba(239,68,68,0.8)',
-                    filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.3))'
-                  }}
+                  className="uppercase font-semibold tracking-[0.18em] text-[10px] sm:text-xs font-orbitron text-red-400 group-hover:text-red-300 transition-colors"
+                  style={{ textShadow: '0 0 10px rgba(239,68,68,0.45)' }}
                 >
                   Showcase
                 </motion.span>
@@ -509,22 +486,17 @@ export default function Hero({ geo }: HeroProps) {
               <a
                 href="#contact"
                 onClick={(e) => handleHeroButtonClick(e, '#contact')}
-                className="flex items-center gap-3 px-3 py-1.5 rounded-md bg-gradient-to-r from-gray-800/60 to-gray-900/60 border border-gray-700/40 backdrop-blur-sm hover:bg-gray-800/80 transition-all duration-300 cursor-pointer group font-bold text-base text-white relative shadow-lg"
-                style={{
-                  boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.1), inset 0 -1px 0 rgba(0,0,0,0.2), 0 2px 8px rgba(0,0,0,0.3)'
-                }}
+                className="glass-btn glass-btn--green group flex items-center gap-2.5 pl-1.5 pr-4 py-1.5 rounded-xl cursor-pointer"
               >
-                <AnimatedDataStreamMailIcon size={20} color="#22c55e" />
+                <span className="glass-btn__icon">
+                  <AnimatedDataStreamMailIcon size={18} color="#22c55e" />
+                </span>
                 <motion.span
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ duration: 0.7, delay: 0.3 }}
-                  className="relative z-10 uppercase font-bold tracking-wider text-[10px] sm:text-xs font-orbitron"
-                  style={{
-                    color: '#22c55e',
-                    textShadow: '0 0 8px rgba(34,197,94,0.8)',
-                    filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.3))'
-                  }}
+                  className="uppercase font-semibold tracking-[0.18em] text-[10px] sm:text-xs font-orbitron text-green-400 group-hover:text-green-300 transition-colors"
+                  style={{ textShadow: '0 0 10px rgba(34,197,94,0.45)' }}
                 >
                   Contact
                 </motion.span>
@@ -532,15 +504,11 @@ export default function Hero({ geo }: HeroProps) {
             </motion.div>
           </motion.div>
 
-          {/* Right side - Terminal effect */}
-          <div className="hidden lg:block">
-            <TerminalEffect geo={geo} />
+          {/* Terminal - right column on desktop, stacks below the text on mobile.
+              Single instance: previously a second, CSS-hidden copy ran all its timers too. */}
+          <div className="sm:mt-2 lg:mt-0 flex-shrink-0 min-w-0">
+            <TerminalEffect />
           </div>
-        </div>
-
-        {/* Terminal effect for mobile - below the main content */}
-        <div className="mt-4 sm:mt-8 lg:hidden flex-shrink-0">
-          <TerminalEffect />
         </div>
       </div>
 
