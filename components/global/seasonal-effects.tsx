@@ -1,439 +1,447 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { useVisualEffectsStore } from "@/store/visual-effects-store"
 import { usePathname } from "next/navigation"
-
-import type { SeasonalSettingsConfig } from "@/actions/seasonal-settings"
+import { useVisualEffectsStore } from "@/store/visual-effects-store"
+import {
+    AUDIO_SEASONS,
+    DEFAULT_SEASONAL_SETTINGS,
+    particleCount,
+    resolveSeason,
+    type Season,
+    type SeasonalSettingsConfig,
+} from "@/lib/seasonal"
 
 interface SeasonalEffectsProps {
     config?: SeasonalSettingsConfig
 }
 
-export function SeasonalEffects({ config }: SeasonalEffectsProps) {
-    const { weatherEffects, soundEffects, soundtrackVolume, generalVolume } = useVisualEffectsStore()
-    const [season, setSeason] = useState<"winter" | "autumn" | "summer" | null>(null)
-    const pathname = usePathname()
-    const [hasInteracted, setHasInteracted] = useState(false)
+const INTERACTION_EVENTS = ["pointerdown", "touchstart", "keydown"] as const
 
-    // Persistent Audio Refs
+function usePrefersReducedMotion() {
+    const [reduced, setReduced] = useState(false)
+    useEffect(() => {
+        const mq = window.matchMedia("(prefers-reduced-motion: reduce)")
+        const update = () => setReduced(mq.matches)
+        update()
+        mq.addEventListener("change", update)
+        return () => mq.removeEventListener("change", update)
+    }, [])
+    return reduced
+}
+
+export function SeasonalEffects({ config = DEFAULT_SEASONAL_SETTINGS }: SeasonalEffectsProps) {
+    const { weatherEffects, soundEffects, soundtrackVolume, generalVolume } = useVisualEffectsStore()
+    const pathname = usePathname()
+    const reducedMotion = usePrefersReducedMotion()
+
+    // Resolved on the client (after mount) so server and client markup always match
+    const [season, setSeason] = useState<Season | null>(null)
+    useEffect(() => setSeason(resolveSeason(config)), [config])
+
+    // ---------------- Audio (winter only: the assets are Christmas tracks) ----------------
+    const audioSeason = !!season && AUDIO_SEASONS.includes(season)
+    const musicAllowed = audioSeason && soundEffects && config.musicEnabled
+    const shopAllowed = audioSeason && soundEffects && config.shopSoundEnabled
+    const musicVolume = Math.min(soundtrackVolume, config.audioVolume)
+    const shopVolume = Math.min(generalVolume, config.shopSoundVolume)
+
+    // Latest values for event handlers/timers (avoids stale closures)
+    const latest = useRef({ musicAllowed, shopAllowed, musicVolume, shopVolume, config, pathname })
+    latest.current = { musicAllowed, shopAllowed, musicVolume, shopVolume, config, pathname }
+
     const melodyRef = useRef<HTMLAudioElement | null>(null)
     const impactRef = useRef<HTMLAudioElement | null>(null)
+    const fadeRef = useRef<ReturnType<typeof setInterval> | null>(null)
+    const stopRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+    const interactedRef = useRef(false)
+    const melodyPlayedRef = useRef(false) // play once per visit, don't restart on every return to "/"
 
-    // Interval Refs
-    const fadeIntervalRef = useRef<NodeJS.Timeout | null>(null)
-    const stopTimeoutRef = useRef<NodeJS.Timeout | null>(null)
-
-    useEffect(() => {
-        const month = new Date().getMonth()
-        if (month === 11 || month === 0 || month === 1) setSeason("winter")       // Dec–Feb
-        else if (month === 9 || month === 10) setSeason("autumn")                // Oct–Nov
-        else if (month >= 5 && month <= 7) setSeason("summer")                  // Jun–Aug
-        else setSeason(null)
-
-        // Pre-initialize audio objects so they are ready for the click handler
-        if (!melodyRef.current) {
-            melodyRef.current = new Audio()
-            // Don't download the 2.5MB track until the user actually plays it
-            melodyRef.current.preload = "none"
-            melodyRef.current.src = "/sounds/christmas-melody.mp3"
-            melodyRef.current.loop = true
+    const getAudio = (ref: React.MutableRefObject<HTMLAudioElement | null>, src: string, loop = false) => {
+        if (!ref.current) {
+            const a = new Audio()
+            a.preload = "none" // nothing downloads until it actually plays
+            a.src = src
+            a.loop = loop
+            ref.current = a
         }
-        if (!impactRef.current) {
-            impactRef.current = new Audio()
-            impactRef.current.preload = "none"
-            impactRef.current.src = "/sounds/christmas-impact.mp3"
-        }
-    }, [])
+        return ref.current
+    }
 
-    // Use config mode if available, otherwise use date
-    const currentSeason = config?.mode === 'auto' || !config?.mode ? season : config.mode === 'none' ? null : config.mode
-
-    const settingsEnabled = (currentSeason === "winter" || currentSeason === "autumn") && weatherEffects && soundEffects && (config?.enabled ?? true)
-    const musicAllowed = settingsEnabled && (config?.musicEnabled ?? true)
-    const shopSoundAllowed = settingsEnabled && (config?.shopSoundEnabled ?? true)
-
-    // Volume Limits from Config
-    const maxMusicVol = config?.audioVolume ?? 20
-    const maxShopVol = config?.shopSoundVolume ?? 40
-
-    // Helper to safely play audio
-    const safePlay = (audio: HTMLAudioElement, volume: number) => {
-        try {
-            audio.volume = Math.max(0, Math.min(1, volume / 100))
-            const playPromise = audio.play()
-            if (playPromise !== undefined) {
-                playPromise.catch(error => {
-                    console.error("Playback failed (likely autoplay policy):", error)
-                })
-            }
-        } catch (e) {
-            console.error("Audio play error:", e)
-        }
+    const clearTimers = () => {
+        if (fadeRef.current) clearInterval(fadeRef.current)
+        if (stopRef.current) clearTimeout(stopRef.current)
+        fadeRef.current = null
+        stopRef.current = null
     }
 
     const stopMelody = () => {
-        if (melodyRef.current) {
-            melodyRef.current.pause()
-            melodyRef.current.currentTime = 0
-        }
-        if (fadeIntervalRef.current) {
-            clearInterval(fadeIntervalRef.current)
-            fadeIntervalRef.current = null
-        }
-        if (stopTimeoutRef.current) {
-            clearTimeout(stopTimeoutRef.current)
-            stopTimeoutRef.current = null
+        clearTimers()
+        const m = melodyRef.current
+        if (m) {
+            m.pause()
+            m.currentTime = 0
         }
     }
 
-    // Interaction Listener
-    useEffect(() => {
-        if (hasInteracted) return
+    const playMelody = () => {
+        const l = latest.current
+        if (!l.musicAllowed || melodyPlayedRef.current) return
+        const m = getAudio(melodyRef, "/sounds/christmas-melody.mp3", true)
+        if (!m.paused) return
+        melodyPlayedRef.current = true
+        m.volume = l.musicVolume / 100
+        m.play().catch(() => {
+            melodyPlayedRef.current = false // blocked by autoplay policy; retry on next gesture
+        })
 
-        const handleInteraction = () => {
-            setHasInteracted(true)
-
-            // Try to start/resume audio CONTEXT immediately within user gesture
-            // Determine what SHOULD be playing right now
-            if (settingsEnabled) {
-                if (pathname === "/shop") {
-                    // Play impact
-                    if (impactRef.current && shopSoundAllowed) {
-                        impactRef.current.currentTime = 0
-                        const vol = Math.min(generalVolume, maxShopVol)
-                        safePlay(impactRef.current, vol)
-                    }
-                } else if (pathname === "/") {
-                    // Play melody
-                    if (melodyRef.current && musicAllowed) {
-                        const vol = Math.min(soundtrackVolume, maxMusicVol)
-                        safePlay(melodyRef.current, vol)
-                        // Setup fade out timer
-                        startFadeOutTimer()
-                    }
-                }
-            }
-
-            // Remove listeners
-            ["click", "touchstart", "touchend", "pointerdown", "keydown"].forEach(event =>
-                window.removeEventListener(event, handleInteraction)
-            )
-        }
-
-        ["click", "touchstart", "touchend", "pointerdown", "keydown"].forEach(event =>
-            window.addEventListener(event, handleInteraction)
-        )
-
-        return () => {
-            ["click", "touchstart", "touchend", "pointerdown", "keydown"].forEach(event =>
-                window.removeEventListener(event, handleInteraction)
-            )
-        }
-    }, [hasInteracted, pathname, settingsEnabled, generalVolume, soundtrackVolume])
-
-    const startFadeOutTimer = () => {
-        if (stopTimeoutRef.current) clearTimeout(stopTimeoutRef.current)
-
-        // Configurable duration (default 15s)
-        const duration = (config?.musicDuration || 15) * 1000
-        const shouldFade = config?.musicFadeOut ?? true
-
-        stopTimeoutRef.current = setTimeout(() => {
-            if (!shouldFade) {
-                stopMelody()
-                return
-            }
-
-            const fadeAudio = melodyRef.current
-            if (!fadeAudio) return
-
-            const fadeStep = 0.05
-            const fadeInterval = 100
-
-            fadeIntervalRef.current = setInterval(() => {
-                if (fadeAudio.volume > fadeStep) {
-                    fadeAudio.volume -= fadeStep
-                } else {
-                    stopMelody()
-                }
-            }, fadeInterval)
-        }, duration)
+        clearTimers()
+        stopRef.current = setTimeout(() => {
+            if (!latest.current.config.musicFadeOut) return stopMelody()
+            // Fade from the current volume to silence over ~2.5s
+            const step = Math.max(0.005, m.volume / 25)
+            fadeRef.current = setInterval(() => {
+                if (m.volume > step) m.volume = Math.max(0, m.volume - step)
+                else stopMelody()
+            }, 100)
+        }, l.config.musicDuration * 1000)
     }
 
-    // Main Logic Effect (Runs on route changes / settings changes)
-    useEffect(() => {
-        if (!settingsEnabled) {
+    const playImpact = () => {
+        const l = latest.current
+        if (!l.shopAllowed) return
+        const a = getAudio(impactRef, "/sounds/christmas-impact.mp3")
+        a.currentTime = 0
+        a.volume = l.shopVolume / 100
+        a.play().catch(() => {})
+    }
+
+    const playForRoute = (path: string) => {
+        if (path === "/") playMelody()
+        else if (path.startsWith("/shop")) {
             stopMelody()
-            return
+            playImpact()
         }
+    }
 
-        if (!hasInteracted) return
-
-        // --- Shop Page ---
-        if (pathname === "/shop") {
-            stopMelody()
-            // Impact is mostly one-shot handled by interaction or route change?
-            // If we navigate TO shop, play impact (if not already handled by interaction)
-            // We need a way to know if we JUST arrived. 
-            // The simple "play on render" works fine IF we interacted previously.
-            if (impactRef.current && impactRef.current.paused && shopSoundAllowed) {
-                // We allow re-playing impact on route enter?
-                // Simple logic: Play it.
-                impactRef.current.currentTime = 0
-                const vol = Math.min(generalVolume, maxShopVol)
-                safePlay(impactRef.current, vol)
-            }
-            return
-        }
-
-        // --- Home Page ---
-        if (pathname === "/") {
-            if (melodyRef.current && melodyRef.current.paused && musicAllowed) {
-                const vol = Math.min(soundtrackVolume, maxMusicVol)
-                safePlay(melodyRef.current, vol)
-                startFadeOutTimer()
-            }
-        }
-
-        // --- Other Pages ---
-        // Melody continues if running.
-
-    }, [pathname, settingsEnabled, hasInteracted, soundtrackVolume, generalVolume])
-
-    // Sync Volumes live
+    // Browsers only allow audio after a user gesture: start on the first one
     useEffect(() => {
-        if (melodyRef.current && !fadeIntervalRef.current) {
-            const vol = Math.min(soundtrackVolume, maxMusicVol)
-            melodyRef.current.volume = Math.max(0, Math.min(1, vol / 100))
+        const onFirstInteraction = () => {
+            if (interactedRef.current) return
+            interactedRef.current = true
+            INTERACTION_EVENTS.forEach((e) => window.removeEventListener(e, onFirstInteraction))
+            playForRoute(latest.current.pathname)
         }
-        if (impactRef.current) {
-            const vol = Math.min(generalVolume, maxShopVol)
-            impactRef.current.volume = Math.max(0, Math.min(1, vol / 100))
-        }
-    }, [soundtrackVolume, generalVolume, maxMusicVol, maxShopVol])
+        INTERACTION_EVENTS.forEach((e) => window.addEventListener(e, onFirstInteraction, { passive: true }))
+        return () => INTERACTION_EVENTS.forEach((e) => window.removeEventListener(e, onFirstInteraction))
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
 
-    if (!currentSeason || !weatherEffects || (config?.mode === 'none') || currentSeason === 'summer') return null
+    // Route changes after the first gesture
+    useEffect(() => {
+        if (interactedRef.current) playForRoute(pathname)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [pathname])
+
+    // Muted / disabled by the visitor or admin: stop immediately
+    useEffect(() => {
+        if (!musicAllowed) stopMelody()
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [musicAllowed])
+
+    // Live volume changes (not while fading out)
+    useEffect(() => {
+        if (melodyRef.current && !fadeRef.current) melodyRef.current.volume = musicVolume / 100
+        if (impactRef.current) impactRef.current.volume = shopVolume / 100
+    }, [musicVolume, shopVolume])
+
+    // Cleanup on unmount
+    useEffect(() => () => stopMelody(), [])
+
+    // ---------------- Visual overlay ----------------
+    if (!season || !config.enabled || !weatherEffects || reducedMotion) return null
 
     return (
-        <div className="fixed inset-0 pointer-events-none z-[1] overflow-hidden">
-            {currentSeason === "winter" && <SnowEffect />}
-            {currentSeason === "autumn" && <LeavesEffect />}
+        <div className="fixed inset-0 pointer-events-none z-[1] overflow-hidden" aria-hidden="true">
+            <SeasonalParticles season={season} density={densityFor(season, config)} />
         </div>
     )
 }
 
-function SnowEffect() {
-    const canvasRef = useRef<HTMLCanvasElement>(null)
-
-    useEffect(() => {
-        const canvas = canvasRef.current
-        if (!canvas) return
-
-        const ctx = canvas.getContext("2d")
-        if (!ctx) return
-
-        let animationFrameId: number
-        let particles: {
-            x: number
-            y: number
-            radius: number
-            speed: number
-            wind: number
-            sway: number
-            swaySpeed: number
-            rotation: number
-            rotationSpeed: number
-            opacity: number
-        }[] = []
-
-        const resize = () => {
-            canvas.width = window.innerWidth
-            canvas.height = window.innerHeight
-            initParticles()
-        }
-
-        const initParticles = () => {
-            const particleCount = Math.floor(window.innerWidth / 8) // Moderate density for detailed flakes
-            particles = []
-            for (let i = 0; i < particleCount; i++) {
-                const depth = Math.random() // 0 = far, 1 = close
-                const sizeBase = Math.random() * 3 + 2 // Base size 2-5
-
-                particles.push({
-                    x: Math.random() * canvas.width,
-                    y: Math.random() * canvas.height,
-                    radius: sizeBase * (depth * 0.8 + 0.4), // Size affected by depth
-                    speed: (Math.random() * 1 + 0.8) * (depth * 0.8 + 0.4), // Speed affected by depth
-                    wind: (Math.random() - 0.5) * 0.3, // Random lateral drift
-                    sway: Math.random() * Math.PI * 2, // Random starting oscillator
-                    swaySpeed: Math.random() * 0.02 + 0.01,
-                    rotation: Math.random() * Math.PI * 2,
-                    rotationSpeed: (Math.random() - 0.5) * 0.02,
-                    opacity: (Math.random() * 0.6 + 0.4) * (depth * 0.7 + 0.3), // Opacity based on depth
-                })
-            }
-        }
-
-        const drawSnowflake = (x: number, y: number, radius: number, rotation: number, opacity: number) => {
-            ctx.save()
-            ctx.translate(x, y)
-            ctx.rotate(rotation)
-
-            ctx.strokeStyle = `rgba(255, 255, 255, ${opacity})`
-            ctx.lineWidth = Math.max(0.5, radius * 0.15)
-            ctx.lineCap = "round"
-            ctx.shadowBlur = radius // Glow effect
-            ctx.shadowColor = `rgba(255, 255, 255, ${opacity * 0.5})`
-
-            ctx.beginPath()
-            // Draw 6 branches
-            for (let i = 0; i < 6; i++) {
-                ctx.moveTo(0, 0)
-                ctx.lineTo(0, radius)
-                // Inner branch
-                ctx.moveTo(0, radius * 0.4)
-                ctx.lineTo(radius * 0.25, radius * 0.6)
-                ctx.moveTo(0, radius * 0.4)
-                ctx.lineTo(-radius * 0.25, radius * 0.6)
-                // Rotate for next branch
-                ctx.rotate(Math.PI / 3)
-            }
-            ctx.stroke()
-            ctx.restore()
-        }
-
-        const draw = () => {
-            ctx.clearRect(0, 0, canvas.width, canvas.height)
-
-            particles.forEach((p) => {
-                // Update physics
-                p.y += p.speed
-                p.x += p.wind + Math.sin(p.sway) * 0.5
-                p.sway += p.swaySpeed
-                p.rotation += p.rotationSpeed
-
-                // Wrap around screen
-                if (p.y > canvas.height + p.radius) {
-                    p.y = -p.radius
-                    p.x = Math.random() * canvas.width
-                }
-                if (p.x > canvas.width + p.radius) {
-                    p.x = -p.radius
-                } else if (p.x < -p.radius) {
-                    p.x = canvas.width + p.radius
-                }
-
-                drawSnowflake(p.x, p.y, p.radius, p.rotation, p.opacity)
-            })
-
-            animationFrameId = requestAnimationFrame(draw)
-        }
-
-        window.addEventListener("resize", resize)
-        resize()
-        draw()
-
-        return () => {
-            window.removeEventListener("resize", resize)
-            cancelAnimationFrame(animationFrameId)
-        }
-    }, [])
-
-    return <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none" />
+export function densityFor(season: Season, config: SeasonalSettingsConfig) {
+    return season === "winter" ? config.snowDensity : season === "autumn" ? config.leavesDensity : config.summerDensity
 }
 
-function LeavesEffect() {
+/** Renders the particle effect for a season. `contained` sizes to the parent (admin preview). */
+export function SeasonalParticles({ season, density, contained = false }: { season: Season; density: number; contained?: boolean }) {
+    if (season === "winter") return <SnowEffect density={density} contained={contained} />
+    if (season === "autumn") return <LeavesEffect density={density} contained={contained} />
+    return <SummerEffect density={density} contained={contained} />
+}
+
+// ---------------------------------------------------------------------------
+// Shared canvas loop
+// ---------------------------------------------------------------------------
+
+type ParticleSystem<P> = {
+    create: (w: number, h: number, initial: boolean) => P
+    step: (p: P, w: number, h: number, ctx: CanvasRenderingContext2D) => void
+    season: Season
+    composite?: GlobalCompositeOperation
+}
+
+function useParticleCanvas<P>(density: number, contained: boolean, system: ParticleSystem<P>) {
     const canvasRef = useRef<HTMLCanvasElement>(null)
 
     useEffect(() => {
         const canvas = canvasRef.current
-        if (!canvas) return
+        const ctx = canvas?.getContext("2d")
+        if (!canvas || !ctx) return
 
-        const ctx = canvas.getContext("2d")
-        if (!ctx) return
-
-        let animationFrameId: number
-        // Types of leaves colors
-        const colors = ["#d97706", "#b45309", "#92400e", "#78350f", "#f59e0b"]
-
-        let particles: {
-            x: number
-            y: number
-            size: number
-            speed: number
-            rotation: number
-            rotationSpeed: number
-            color: string
-            oscillation: number
-            oscillationSpeed: number
-        }[] = []
+        let raf = 0
+        let w = 0
+        let h = 0
+        let particles: P[] = []
 
         const resize = () => {
-            canvas.width = window.innerWidth
-            canvas.height = window.innerHeight
-            initParticles()
-        }
-
-        const initParticles = () => {
-            const particleCount = Math.floor(window.innerWidth / 15) // Density
-            particles = []
-            for (let i = 0; i < particleCount; i++) {
-                particles.push({
-                    x: Math.random() * canvas.width,
-                    y: Math.random() * canvas.height,
-                    size: Math.random() * 8 + 4,
-                    speed: Math.random() * 1.5 + 0.5,
-                    rotation: Math.random() * 360,
-                    rotationSpeed: (Math.random() - 0.5) * 2,
-                    color: colors[Math.floor(Math.random() * colors.length)],
-                    oscillation: Math.random() * Math.PI * 2,
-                    oscillationSpeed: Math.random() * 0.05 + 0.01,
-                })
-            }
+            const el = contained ? canvas.parentElement : null
+            w = el ? el.clientWidth : window.innerWidth
+            h = el ? el.clientHeight : window.innerHeight
+            canvas.width = w
+            canvas.height = h
+            const count = particleCount(system.season, w, density)
+            particles = Array.from({ length: count }, () => system.create(w, h, true))
         }
 
         const draw = () => {
-            ctx.clearRect(0, 0, canvas.width, canvas.height)
-
-            particles.forEach((p) => {
-                ctx.save()
-                ctx.translate(p.x, p.y)
-                ctx.rotate((p.rotation * Math.PI) / 180)
-
-                ctx.fillStyle = p.color
-                // Draw a simple leaf shape (ellipse-ish)
-                ctx.beginPath()
-                ctx.ellipse(0, 0, p.size, p.size / 2, 0, 0, Math.PI * 2)
-                ctx.fill()
-
-                ctx.restore()
-
-                // Update position
-                p.y += p.speed
-                p.x += Math.sin(p.oscillation) * 0.5
-                p.rotation += p.rotationSpeed
-                p.oscillation += p.oscillationSpeed
-
-                // Reset if out of bounds
-                if (p.y > canvas.height + p.size) {
-                    p.y = -p.size
-                    p.x = Math.random() * canvas.width
-                }
-            })
-
-            animationFrameId = requestAnimationFrame(draw)
+            ctx.setTransform(1, 0, 0, 1, 0, 0)
+            ctx.globalAlpha = 1
+            ctx.globalCompositeOperation = "source-over"
+            ctx.clearRect(0, 0, w, h)
+            if (system.composite) ctx.globalCompositeOperation = system.composite
+            for (const p of particles) system.step(p, w, h, ctx)
+            raf = requestAnimationFrame(draw)
         }
 
-        window.addEventListener("resize", resize)
         resize()
         draw()
 
-        return () => {
-            window.removeEventListener("resize", resize)
-            cancelAnimationFrame(animationFrameId)
+        let ro: ResizeObserver | null = null
+        if (contained && canvas.parentElement) {
+            ro = new ResizeObserver(resize)
+            ro.observe(canvas.parentElement)
+        } else {
+            window.addEventListener("resize", resize)
         }
-    }, [])
 
-    return <canvas ref={canvasRef} className="absolute inset-0 w-full h-full opacity-60" />
+        return () => {
+            cancelAnimationFrame(raf)
+            ro?.disconnect()
+            window.removeEventListener("resize", resize)
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [density, contained])
+
+    return canvasRef
+}
+
+/** Pre-renders a sprite once so each frame is a cheap drawImage (no per-particle shadowBlur). */
+function makeSprite(size: number, paint: (ctx: CanvasRenderingContext2D, size: number) => void) {
+    const c = document.createElement("canvas")
+    c.width = c.height = size
+    const ctx = c.getContext("2d")
+    if (ctx) paint(ctx, size)
+    return c
+}
+
+function drawRotated(ctx: CanvasRenderingContext2D, img: HTMLCanvasElement, x: number, y: number, scale: number, rot: number, scaleX = 1) {
+    const cos = Math.cos(rot) * scale
+    const sin = Math.sin(rot) * scale
+    ctx.setTransform(cos * scaleX, sin * scaleX, -sin, cos, x, y)
+    ctx.drawImage(img, -img.width / 2, -img.height / 2)
+}
+
+// ---------------------------------------------------------------------------
+// Winter: snow
+// ---------------------------------------------------------------------------
+
+const SNOW_SPRITE_R = 14
+let snowSprite: HTMLCanvasElement | null = null
+const getSnowSprite = () =>
+    (snowSprite ??= makeSprite(SNOW_SPRITE_R * 2 + 12, (ctx, size) => {
+        const r = SNOW_SPRITE_R
+        ctx.translate(size / 2, size / 2)
+        ctx.strokeStyle = "rgba(255,255,255,1)"
+        ctx.lineWidth = Math.max(1, r * 0.13)
+        ctx.lineCap = "round"
+        ctx.shadowBlur = r * 0.6
+        ctx.shadowColor = "rgba(255,255,255,0.6)"
+        ctx.beginPath()
+        for (let i = 0; i < 6; i++) {
+            ctx.moveTo(0, 0)
+            ctx.lineTo(0, r)
+            ctx.moveTo(0, r * 0.45)
+            ctx.lineTo(r * 0.28, r * 0.68)
+            ctx.moveTo(0, r * 0.45)
+            ctx.lineTo(-r * 0.28, r * 0.68)
+            ctx.rotate(Math.PI / 3)
+        }
+        ctx.stroke()
+    }))
+
+type Flake = { x: number; y: number; r: number; speed: number; wind: number; sway: number; swaySpeed: number; rot: number; rotSpeed: number; alpha: number }
+
+const snowSystem: ParticleSystem<Flake> = {
+    season: "winter",
+    create: (w, h, initial) => {
+        const depth = Math.random() // 0 = far, 1 = near
+        return {
+            x: Math.random() * w,
+            y: initial ? Math.random() * h : -10,
+            r: (Math.random() * 3 + 2) * (depth * 0.8 + 0.4),
+            speed: (Math.random() + 0.8) * (depth * 0.8 + 0.4),
+            wind: (Math.random() - 0.5) * 0.3,
+            sway: Math.random() * Math.PI * 2,
+            swaySpeed: Math.random() * 0.02 + 0.01,
+            rot: Math.random() * Math.PI * 2,
+            rotSpeed: (Math.random() - 0.5) * 0.02,
+            alpha: (Math.random() * 0.6 + 0.4) * (depth * 0.7 + 0.3),
+        }
+    },
+    step: (p, w, h, ctx) => {
+        p.y += p.speed
+        p.x += p.wind + Math.sin(p.sway) * 0.5
+        p.sway += p.swaySpeed
+        p.rot += p.rotSpeed
+        if (p.y > h + p.r) {
+            p.y = -p.r
+            p.x = Math.random() * w
+        }
+        if (p.x > w + p.r) p.x = -p.r
+        else if (p.x < -p.r) p.x = w + p.r
+        ctx.globalAlpha = p.alpha
+        drawRotated(ctx, getSnowSprite(), p.x, p.y, p.r / SNOW_SPRITE_R, p.rot)
+    },
+}
+
+function SnowEffect({ density, contained }: { density: number; contained: boolean }) {
+    const ref = useParticleCanvas(density, contained, snowSystem)
+    return <canvas ref={ref} className="absolute inset-0 w-full h-full pointer-events-none" />
+}
+
+// ---------------------------------------------------------------------------
+// Autumn: leaves (shaped sprites that tumble in 3D via horizontal flip)
+// ---------------------------------------------------------------------------
+
+const LEAF_COLORS = ["#d97706", "#b45309", "#92400e", "#c2410c", "#f59e0b", "#a16207"]
+const LEAF_SPRITE = 32
+let leafSprites: HTMLCanvasElement[] | null = null
+const getLeafSprites = () =>
+    (leafSprites ??= LEAF_COLORS.map((color) =>
+        makeSprite(LEAF_SPRITE, (ctx, s) => {
+            ctx.translate(s / 2, s / 2)
+            const L = s * 0.42
+            ctx.fillStyle = color
+            ctx.beginPath()
+            ctx.moveTo(0, -L)
+            ctx.bezierCurveTo(L * 0.75, -L * 0.55, L * 0.7, L * 0.45, 0, L)
+            ctx.bezierCurveTo(-L * 0.7, L * 0.45, -L * 0.75, -L * 0.55, 0, -L)
+            ctx.fill()
+            // Midrib + stem
+            ctx.strokeStyle = "rgba(0,0,0,0.25)"
+            ctx.lineWidth = 1
+            ctx.beginPath()
+            ctx.moveTo(0, -L * 0.85)
+            ctx.lineTo(0, L * 1.15)
+            ctx.stroke()
+        }),
+    ))
+
+type Leaf = { x: number; y: number; size: number; speed: number; rot: number; rotSpeed: number; flip: number; flipSpeed: number; osc: number; oscSpeed: number; sprite: number; alpha: number }
+
+const leavesSystem: ParticleSystem<Leaf> = {
+    season: "autumn",
+    create: (w, h, initial) => ({
+        x: Math.random() * w,
+        y: initial ? Math.random() * h : -20,
+        size: Math.random() * 10 + 8,
+        speed: Math.random() * 1.2 + 0.6,
+        rot: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 0.04,
+        flip: Math.random() * Math.PI * 2,
+        flipSpeed: Math.random() * 0.05 + 0.02,
+        osc: Math.random() * Math.PI * 2,
+        oscSpeed: Math.random() * 0.03 + 0.01,
+        sprite: Math.floor(Math.random() * LEAF_COLORS.length),
+        alpha: Math.random() * 0.35 + 0.5,
+    }),
+    step: (p, w, h, ctx) => {
+        p.y += p.speed
+        p.x += Math.sin(p.osc) * 1.1
+        p.osc += p.oscSpeed
+        p.rot += p.rotSpeed
+        p.flip += p.flipSpeed
+        if (p.y > h + p.size) {
+            p.y = -p.size
+            p.x = Math.random() * w
+        }
+        ctx.globalAlpha = p.alpha
+        // cos(flip) squashes the leaf horizontally so it appears to tumble
+        drawRotated(ctx, getLeafSprites()[p.sprite], p.x, p.y, p.size / (LEAF_SPRITE * 0.42), p.rot, Math.cos(p.flip))
+    },
+}
+
+function LeavesEffect({ density, contained }: { density: number; contained: boolean }) {
+    const ref = useParticleCanvas(density, contained, leavesSystem)
+    return <canvas ref={ref} className="absolute inset-0 w-full h-full pointer-events-none opacity-70" />
+}
+
+// ---------------------------------------------------------------------------
+// Summer: warm sun motes drifting upward (the palm tree lives in the navbar)
+// ---------------------------------------------------------------------------
+
+const MOTE_SPRITE = 32
+let moteSprite: HTMLCanvasElement | null = null
+const getMoteSprite = () =>
+    (moteSprite ??= makeSprite(MOTE_SPRITE, (ctx, s) => {
+        const g = ctx.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2)
+        g.addColorStop(0, "rgba(255,236,170,1)")
+        g.addColorStop(0.25, "rgba(253,186,116,0.55)")
+        g.addColorStop(1, "rgba(251,146,60,0)")
+        ctx.fillStyle = g
+        ctx.fillRect(0, 0, s, s)
+    }))
+
+type Mote = { x: number; y: number; size: number; vy: number; drift: number; phase: number; twinkle: number; alpha: number }
+
+const summerSystem: ParticleSystem<Mote> = {
+    season: "summer",
+    composite: "lighter",
+    create: (w, h, initial) => ({
+        x: Math.random() * w,
+        y: initial ? Math.random() * h : h + 10,
+        size: Math.random() * 10 + 4,
+        vy: -(Math.random() * 0.35 + 0.1),
+        drift: (Math.random() - 0.5) * 0.2,
+        phase: Math.random() * Math.PI * 2,
+        twinkle: Math.random() * 0.03 + 0.01,
+        alpha: Math.random() * 0.35 + 0.15,
+    }),
+    step: (p, w, h, ctx) => {
+        p.y += p.vy
+        p.x += p.drift + Math.sin(p.phase) * 0.15
+        p.phase += p.twinkle
+        if (p.y < -p.size) {
+            p.y = h + p.size
+            p.x = Math.random() * w
+        }
+        ctx.globalAlpha = p.alpha * (0.6 + 0.4 * Math.sin(p.phase * 2))
+        ctx.setTransform(1, 0, 0, 1, 0, 0)
+        ctx.drawImage(getMoteSprite(), p.x - p.size, p.y - p.size, p.size * 2, p.size * 2)
+    },
+}
+
+function SummerEffect({ density, contained }: { density: number; contained: boolean }) {
+    const ref = useParticleCanvas(density, contained, summerSystem)
+    return <canvas ref={ref} className="absolute inset-0 w-full h-full pointer-events-none" />
 }

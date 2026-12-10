@@ -145,7 +145,7 @@ function ProjectMedia({ project, status }: { project: PublicProject; status?: Si
               alt={`${project.title} homepage`}
               fill
               sizes="(min-width: 768px) 50vw, 100vw"
-              className="object-cover object-top transition-[object-position] duration-[3000ms] ease-in-out group-hover:object-bottom"
+              className="object-cover object-top transition-[object-position] [transition-duration:3000ms] ease-in-out group-hover:object-bottom"
               onLoad={() => setSnap("loaded")}
               onError={() => setSnap("failed")}
             />
