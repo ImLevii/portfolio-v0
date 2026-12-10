@@ -898,7 +898,7 @@ export default function TerminalEffect({
           { regex: /(React|Next\.js|TypeScript|Tailwind CSS|Three\.js|Node\.js|Express\.js|MongoDB|GraphQL|MySQL|Prisma)/g, color: '#f87171', weight: '600' }, // Red for tech
           { regex: /(FullStackDeveloper)/g, color: '#ef4444', weight: '700' }, // Red for class names
           { regex: /(frontend|backend|passion)/g, color: '#a3a3a3', weight: '400' }, // Gray for props
-          { regex: /^(\s*(?:help|clear|about|skills|contact|matrix|particles|chart|xrp|btc|eth|sol|doge|ada|ltc|dox|exit|goto|ls|cat|weather|ping|neofetch|date|history|echo|hack|joke|sudo))\b/g, color: '#ef4444', weight: '600' }, // Red for commands
+          { regex: /^(\s*(?:help|clear|about|skills|contact|matrix|particles|chart|xrp|xlm|xdc|hbar|btc|dox|exit|goto|ls|cat|weather|ping|neofetch|date|history|echo|hack|joke|sudo))\b/g, color: '#ef4444', weight: '600' }, // Red for commands
           // Pink for standalone numbers only (not inside "24h", IPs, hostnames, "10/11", "21:14")
           { regex: /(?:^|[\s(-])(-?\d+(?:\.\d+)?)(?=[\s%),]|$)/g, color: '#ec4899', weight: '400' },
           { regex: /\b(true|false|null|undefined)\b/g, color: '#8b5cf6', weight: '400' } // Violet for booleans

@@ -43,7 +43,7 @@ function niceTicks(min: number, max: number, count: number) {
   return ticks
 }
 
-const COIN_GLYPHS: Record<string, string> = { XRP: "✕", BTC: "₿", ETH: "Ξ", SOL: "◎", DOGE: "Ð", ADA: "₳", LTC: "Ł" }
+const COIN_GLYPHS: Record<string, string> = { XRP: "✕", XLM: "✦", XDC: "X", HBAR: "ℏ", BTC: "₿" }
 
 export function CryptoChart({ data }: { data: CoinSnapshot }) {
   const pair = `${data.symbol}USD`

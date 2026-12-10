@@ -10,13 +10,16 @@ const CG = "https://api.coingecko.com/api/v3"
 
 const COINS: Record<string, { id: string; symbol: string; name: string }> = {
   xrp: { id: "ripple", symbol: "XRP", name: "XRP" },
+  xlm: { id: "stellar", symbol: "XLM", name: "Stellar" },
+  xdc: { id: "xdce-crowd-sale", symbol: "XDC", name: "XDC Network" },
+  hbar: { id: "hedera-hashgraph", symbol: "HBAR", name: "Hedera" },
   btc: { id: "bitcoin", symbol: "BTC", name: "Bitcoin" },
-  eth: { id: "ethereum", symbol: "ETH", name: "Ethereum" },
-  sol: { id: "solana", symbol: "SOL", name: "Solana" },
-  doge: { id: "dogecoin", symbol: "DOGE", name: "Dogecoin" },
-  ada: { id: "cardano", symbol: "ADA", name: "Cardano" },
-  ltc: { id: "litecoin", symbol: "LTC", name: "Litecoin" },
 }
+
+// Last good payload per coin (per warm instance). CoinGecko's free tier rate-limits
+// shared egress IPs, so on a 429 we serve slightly stale data instead of an error.
+const lastGood = new Map<string, { body: Record<string, unknown>; at: number }>()
+const STALE_LIMIT_MS = 60 * 60 * 1000
 
 export async function GET(request: Request) {
   const key = (new URL(request.url).searchParams.get("coin") || "xrp").toLowerCase()
@@ -48,8 +51,7 @@ export async function GET(request: Request) {
       throw new Error("unexpected upstream payload")
     }
 
-    return NextResponse.json(
-      {
+    const body = {
         symbol: coin.symbol,
         name: coin.name,
         price: price.usd,
@@ -58,13 +60,19 @@ export async function GET(request: Request) {
         marketCap: price.usd_market_cap ?? 0,
         candles: ohlc,
         fetchedAt: Date.now(),
-      },
-      { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" } },
-    )
+    }
+    lastGood.set(key, { body, at: Date.now() })
+    return NextResponse.json(body, {
+      headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" },
+    })
   } catch (error) {
     console.error(`${coin.symbol} proxy failed:`, error instanceof Error ? error.message : error)
+    const cached = lastGood.get(key)
+    if (cached && Date.now() - cached.at < STALE_LIMIT_MS) {
+      return NextResponse.json(cached.body, { headers: { "Cache-Control": "public, s-maxage=15" } })
+    }
     return NextResponse.json(
-      { error: "Market data unavailable" },
+      { error: "Market data rate-limited, try again in a minute" },
       { status: 502, headers: { "Cache-Control": "no-store" } },
     )
   }

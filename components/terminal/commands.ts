@@ -1,6 +1,6 @@
 // Pure helpers for the interactive terminal's commands (no React here).
 
-export const COIN_KEYS = ["xrp", "btc", "eth", "sol", "doge", "ada", "ltc"] as const
+export const COIN_KEYS = ["xrp", "xlm", "xdc", "hbar", "btc"] as const
 
 export const SECTIONS = ["home", "about", "skills", "projects", "contact", "shop"] as const
 
@@ -21,7 +21,7 @@ export const HELP_TEXT = [
   "  ls, cat <file>  Browse files (try: cat about.txt)",
   "",
   "LIVE DATA",
-  "  chart <coin>    24h chart: xrp btc eth sol doge ada ltc",
+  "  chart <coin>    24h chart: xrp xlm xdc hbar btc",
   "  weather [city]  Current weather + forecast",
   "  ping            Measure your latency to this site",
   "  dox             What every website can see about you",
