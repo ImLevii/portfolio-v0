@@ -1,5 +1,7 @@
 "use server"
 
+
+import { requireAdmin } from "@/lib/is-admin"
 import { db } from "@/lib/db"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
@@ -12,6 +14,7 @@ const CouponSchema = z.object({
 })
 
 export async function createCoupon(prevState: any, formData: FormData) {
+    await requireAdmin()
     try {
         const code = formData.get("code") as string
         const percent = Number(formData.get("percent"))
@@ -42,6 +45,7 @@ export async function createCoupon(prevState: any, formData: FormData) {
 }
 
 export async function deleteCoupon(id: string) {
+    await requireAdmin()
     try {
         await db.coupon.delete({ where: { id } })
         revalidatePath("/admin/coupons")
@@ -52,6 +56,7 @@ export async function deleteCoupon(id: string) {
 }
 
 export async function toggleCoupon(id: string, isActive: boolean) {
+    await requireAdmin()
     try {
         await db.coupon.update({ where: { id }, data: { isActive } })
         revalidatePath("/admin/coupons")

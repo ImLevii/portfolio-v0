@@ -1,5 +1,7 @@
 "use server"
 
+
+import { requireAdmin } from "@/lib/is-admin"
 import { auth } from "@/auth"
 import { db as prisma } from "@/lib/db"
 import { revalidatePath } from "next/cache"
@@ -145,6 +147,7 @@ export async function closeTicket(ticketId: string) {
 }
 
 export async function deleteTicket(ticketId: string) {
+    await requireAdmin()
     try {
         // First delete all messages associated with this ticket
         // This prevents them from becoming "global" messages (ticketId=null) due to SetNull in schema

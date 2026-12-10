@@ -1,6 +1,7 @@
 "use server"
 
 import { db } from "@/lib/db"
+import { stripPaymentSecrets } from "@/lib/payment-config"
 
 export async function getEnabledPaymentMethods() {
     try {
@@ -8,7 +9,8 @@ export async function getEnabledPaymentMethods() {
             where: { isEnabled: true },
             orderBy: { name: "asc" },
         })
-        return methods
+        // Public endpoint (callable by anyone): strip secret keys from each config
+        return methods.map((m) => ({ ...m, config: stripPaymentSecrets(m.config) }))
     } catch (error) {
         console.error("Failed to fetch payment methods:", error)
         return []

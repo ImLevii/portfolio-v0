@@ -2,6 +2,15 @@
 
 import { revalidatePath } from "next/cache"
 import { db } from "@/lib/db"
+import { auth } from "@/auth"
+import { isAdminRole } from "@/lib/is-admin"
+
+// These actions were callable without authentication (anyone could swap wallet addresses /
+// bank details or read secret keys). Every one now requires an admin session.
+async function requireAdmin() {
+    const session = await auth()
+    if (!isAdminRole((session?.user as any)?.role)) throw new Error("Unauthorized")
+}
 
 export async function updatePaymentMethod(
     id: string,
@@ -11,6 +20,7 @@ export async function updatePaymentMethod(
     }
 ) {
     try {
+        await requireAdmin()
         await db.paymentMethod.update({
             where: { id },
             data,
@@ -25,6 +35,7 @@ export async function updatePaymentMethod(
 }
 
 export async function getPaymentMethods() {
+    await requireAdmin()
     try {
         let methods = await db.paymentMethod.findMany({
             orderBy: { name: "asc" },

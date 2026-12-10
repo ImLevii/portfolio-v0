@@ -1,5 +1,7 @@
 "use server"
 
+
+import { requireAdmin } from "@/lib/is-admin"
 import { db } from "@/lib/db"
 import { revalidatePath } from "next/cache"
 
@@ -44,6 +46,7 @@ export async function checkSystemHealth(): Promise<SystemHealth> {
 }
 
 export async function deleteOrder(orderId: string) {
+    await requireAdmin()
     try {
         await db.order.delete({
             where: { id: orderId }

@@ -1,6 +1,7 @@
 "use server"
 
 import { auth } from "@/auth"
+import { isAdminRole } from "@/lib/is-admin"
 import { db } from "@/lib/db"
 import { revalidatePath } from "next/cache"
 
@@ -20,7 +21,7 @@ export async function getSponsoredMessages() {
         const session = await auth()
         const user = session?.user
 
-        if (!user || (user as any).role !== "ADMIN") {
+        if (!user || !isAdminRole((user as any).role)) {
             return { success: false, error: "Unauthorized" }
         }
 
@@ -72,7 +73,7 @@ export async function createSponsoredMessage(data: {
 }) {
     try {
         const session = await auth()
-        if ((session?.user as any)?.role !== "ADMIN") {
+        if (!isAdminRole((session?.user as any)?.role)) {
             return { success: false, error: "Unauthorized" }
         }
 
@@ -99,7 +100,7 @@ export async function createSponsoredMessage(data: {
 export async function updateSponsoredMessage(id: string, data: Partial<SponsoredMessageData>) {
     try {
         const session = await auth()
-        if ((session?.user as any)?.role !== "ADMIN") {
+        if (!isAdminRole((session?.user as any)?.role)) {
             return { success: false, error: "Unauthorized" }
         }
 
@@ -119,7 +120,7 @@ export async function updateSponsoredMessage(id: string, data: Partial<Sponsored
 export async function deleteSponsoredMessage(id: string) {
     try {
         const session = await auth()
-        if ((session?.user as any)?.role !== "ADMIN") {
+        if (!isAdminRole((session?.user as any)?.role)) {
             return { success: false, error: "Unauthorized" }
         }
 

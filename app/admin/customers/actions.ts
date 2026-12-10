@@ -3,12 +3,13 @@
 import { db } from "@/lib/db"
 import { revalidatePath } from "next/cache"
 import { auth } from "@/auth"
+import { isAdminRole } from "@/lib/is-admin"
 
 export async function updateCustomer(formData: FormData) {
     const session = await auth()
 
     // @ts-ignore
-    if (session?.user?.role !== "ADMIN") {
+    if (!isAdminRole((session?.user as any)?.role)) {
         throw new Error("Unauthorized")
     }
 
@@ -38,7 +39,7 @@ export async function revokeLicense(formData: FormData) {
     const session = await auth()
 
     // @ts-ignore
-    if (session?.user?.role !== "ADMIN") {
+    if (!isAdminRole((session?.user as any)?.role)) {
         throw new Error("Unauthorized")
     }
 
@@ -63,7 +64,7 @@ export async function assignProduct(formData: FormData) {
     const session = await auth()
 
     // @ts-ignore
-    if (session?.user?.role !== "ADMIN") {
+    if (!isAdminRole((session?.user as any)?.role)) {
         throw new Error("Unauthorized")
     }
 
@@ -112,7 +113,7 @@ export async function updateLicense(formData: FormData) {
     const session = await auth()
 
     // @ts-ignore
-    if (session?.user?.role !== "ADMIN") {
+    if (!isAdminRole((session?.user as any)?.role)) {
         throw new Error("Unauthorized")
     }
 
@@ -136,7 +137,7 @@ export async function deleteCustomer(id: string) {
     const session = await auth()
 
     // @ts-ignore
-    if (session?.user?.role !== "ADMIN") {
+    if (!isAdminRole((session?.user as any)?.role)) {
         throw new Error("Unauthorized")
     }
 

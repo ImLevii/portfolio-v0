@@ -1,5 +1,7 @@
 "use server"
 
+
+import { requireAdmin } from "@/lib/is-admin"
 import { db } from "@/lib/db"
 import { revalidatePath } from "next/cache"
 
@@ -20,6 +22,7 @@ export async function createCarouselItem(data: {
     accent: string
     button: string
 }) {
+    await requireAdmin()
     await db.carouselItem.create({
         data,
     })
@@ -37,6 +40,7 @@ export async function updateCarouselItem(id: string, data: {
     button?: string
     isActive?: boolean
 }) {
+    await requireAdmin()
     await db.carouselItem.update({
         where: { id },
         data,
@@ -46,6 +50,7 @@ export async function updateCarouselItem(id: string, data: {
 }
 
 export async function deleteCarouselItem(id: string) {
+    await requireAdmin()
     await db.carouselItem.delete({
         where: { id },
     })
@@ -54,6 +59,7 @@ export async function deleteCarouselItem(id: string) {
 }
 
 export async function reorderCarouselItems(items: { id: string; order: number }[]) {
+    await requireAdmin()
     for (const item of items) {
         await db.carouselItem.update({
             where: { id: item.id },
@@ -65,6 +71,7 @@ export async function reorderCarouselItems(items: { id: string; order: number }[
 }
 
 export async function seedCarouselItems() {
+    await requireAdmin()
     const defaultSlides = [
         {
             title: "NEW ARRIVALS",

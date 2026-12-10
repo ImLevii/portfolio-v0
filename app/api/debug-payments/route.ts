@@ -2,8 +2,18 @@ import { NextResponse } from "next/server"
 import { db } from "@/lib/db"
 import { getPayPalAccessToken } from "@/lib/paypal"
 import Stripe from "stripe"
+import { auth } from "@/auth"
+import { isAdminRole } from "@/lib/is-admin"
+import { stripPaymentSecrets } from "@/lib/payment-config"
+
+export const dynamic = "force-dynamic"
 
 export async function GET() {
+    // Was public and returned the PayPal row including its client secret
+    const session = await auth()
+    if (!isAdminRole((session?.user as any)?.role)) {
+        return NextResponse.json({ error: "Not found" }, { status: 404 })
+    }
     try {
         // --- PAYPAL CHECK ---
         const paypalMethod = await db.paymentMethod.findUnique({
@@ -44,7 +54,7 @@ export async function GET() {
 
         return NextResponse.json({
             paypal: {
-                dbConfig: paypalMethod,
+                dbConfig: paypalMethod ? { ...paypalMethod, config: stripPaymentSecrets(paypalMethod.config) } : null,
                 env: {
                     PAYPAL_CLIENT_ID: process.env.PAYPAL_CLIENT_ID ? "Set" : "Unset",
                     NEXT_PUBLIC_PAYPAL_CLIENT_ID: process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID ? "Set" : "Unset",
