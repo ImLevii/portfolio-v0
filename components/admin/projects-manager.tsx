@@ -356,6 +356,7 @@ function toFormState(project: Project | null): ProjectInput {
 type TextField = "title" | "description" | "image" | "customText" | "tags" | "liveUrl" | "githubUrl"
 
 function ProjectForm({ project, onSaved }: { project: Project | null; onSaved: () => void }) {
+    const savedLiveUrl = project?.liveUrl ?? ""
     const [pending, startTransition] = useTransition()
     const [error, setError] = useState<string | null>(null)
     const [values, setValues] = useState<ProjectInput>(() => toFormState(project))
@@ -382,6 +383,11 @@ function ProjectForm({ project, onSaved }: { project: Project | null; onSaved: (
     }
 
     const tags = parseTags(values.tags)
+
+    const snapshotSrc =
+        project && savedLiveUrl && values.liveUrl.trim() === savedLiveUrl
+            ? `/api/snapshot/${project.id}/${new Date(project.updatedAt).getTime()}`
+            : null
 
     return (
         <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -438,6 +444,7 @@ function ProjectForm({ project, onSaved }: { project: Project | null; onSaved: (
                             placeholder="https://example.com"
                             className={inputClass}
                         />
+                        <p className="text-xs text-gray-500">While online, the card shows a live snapshot of this site.</p>
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="project-github">Source URL</Label>
@@ -487,7 +494,7 @@ function ProjectForm({ project, onSaved }: { project: Project | null; onSaved: (
 
             <div className="lg:sticky lg:top-0 self-start space-y-2">
                 <p className="text-xs font-medium uppercase tracking-wider text-gray-400">Live preview</p>
-                <ProjectCardPreview values={values} tags={tags} />
+                <ProjectCardPreview values={values} tags={tags} snapshotSrc={snapshotSrc} />
             </div>
         </form>
     )
@@ -501,8 +508,18 @@ function previewSrc(image: string) {
 }
 
 /** Mirrors the card markup in components/projects.tsx. */
-function ProjectCardPreview({ values, tags }: { values: ProjectInput; tags: string[] }) {
+function ProjectCardPreview({
+    values,
+    tags,
+    snapshotSrc,
+}: {
+    values: ProjectInput
+    tags: string[]
+    snapshotSrc: string | null
+}) {
     const src = previewSrc(values.image)
+    const [snapState, setSnapState] = useState<"loading" | "loaded" | "failed">("loading")
+    const showSnap = !!snapshotSrc && snapState === "loaded"
     const hasLive = values.liveUrl.trim() !== ""
     const hasSource = values.githubUrl.trim() !== ""
     const pill =
@@ -526,6 +543,22 @@ function ProjectCardPreview({ values, tags }: { values: ProjectInput; tags: stri
                     <div className="absolute inset-0 flex items-center justify-center bg-black/20 px-2">
                         <h3 className="text-xl font-bold font-orbitron text-white text-center">{values.customText}</h3>
                     </div>
+                )}
+                {snapshotSrc && snapState !== "failed" && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                        key={snapshotSrc}
+                        src={snapshotSrc}
+                        alt=""
+                        className={`absolute inset-0 w-full h-40 object-cover object-top transition-opacity duration-500 ${showSnap ? "opacity-100" : "opacity-0"}`}
+                        onLoad={() => setSnapState("loaded")}
+                        onError={() => setSnapState("failed")}
+                    />
+                )}
+                {snapshotSrc && (
+                    <span className="absolute top-2 right-2 text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-black/70 text-gray-300">
+                        {snapState === "loaded" ? "Live snapshot" : snapState === "failed" ? "Snapshot unavailable" : "Loading snapshot..."}
+                    </span>
                 )}
                 {!values.isActive && (
                     <span className="absolute top-2 left-2 text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-gray-900/80 text-gray-300">

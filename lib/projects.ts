@@ -21,6 +21,8 @@ export interface PublicProject {
     liveUrl: string | null
     githubUrl: string | null
     showStatus: boolean
+    /** updatedAt in ms: versions the live-snapshot URL so edits fetch a fresh screenshot. 0 = no snapshot. */
+    version: number
 }
 
 export const DEFAULT_PROJECTS_SECTION: ProjectsSection = {
@@ -31,7 +33,7 @@ export const DEFAULT_PROJECTS_SECTION: ProjectsSection = {
 
 // Used as a fallback when the database is unreachable and by "Restore Defaults" in the admin panel.
 // Keep in sync with the seed in prisma/migrations/20261120000000_add_projects.
-export const DEFAULT_PROJECTS: Omit<PublicProject, "id">[] = [
+export const DEFAULT_PROJECTS: Omit<PublicProject, "id" | "version">[] = [
     {
         title: "Vaded Hosting",
         description: "A comprehensive server hosting platform offering cloud infrastructure, automated deployments, and scalable hosting solutions for web applications.",
@@ -81,10 +83,11 @@ export async function getVisibleProjects(): Promise<PublicProject[]> {
             liveUrl: p.liveUrl,
             githubUrl: p.githubUrl,
             showStatus: p.showStatus,
+            version: p.updatedAt.getTime(),
         }))
     } catch (error) {
         console.error("Failed to load projects, using defaults:", error instanceof Error ? error.message : error)
-        return DEFAULT_PROJECTS.map((p, i) => ({ ...p, id: `default-${i}` }))
+        return DEFAULT_PROJECTS.map((p, i) => ({ ...p, id: `default-${i}`, version: 0 }))
     }
 }
 

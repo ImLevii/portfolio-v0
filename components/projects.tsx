@@ -3,7 +3,7 @@
 import { useRef, useState, useEffect } from "react"
 import { motion, useInView } from "framer-motion"
 import Image from "next/image"
-import { ExternalLink, CodeXml, type LucideIcon } from "lucide-react"
+import { ExternalLink, CodeXml, Lock, type LucideIcon } from "lucide-react"
 import type { ProjectsSection, PublicProject } from "@/lib/projects"
 
 type SiteStatus = 'checking' | 'online' | 'offline'
@@ -72,6 +72,91 @@ function LinkButton({ href, icon: Icon, label }: { href: string; icon: LucideIco
   )
 }
 
+function hostOf(url: string) {
+  try {
+    return new URL(url).host.replace(/^www\./, "")
+  } catch {
+    return url
+  }
+}
+
+/**
+ * Card media. Shows the project's default art, and once the live site reports online, cross-fades
+ * to a real screenshot of its homepage (framed as a mini browser window). Falls back to the default
+ * art if the site is offline, the status is unknown, or the snapshot fails to load.
+ */
+function ProjectMedia({ project, status }: { project: PublicProject; status?: SiteStatus }) {
+  const [snap, setSnap] = useState<"loading" | "loaded" | "failed">("loading")
+  const wantSnapshot = !!project.liveUrl && project.version > 0 && status === "online" && snap !== "failed"
+  const showSnapshot = wantSnapshot && snap === "loaded"
+
+  return (
+    <div className="relative overflow-hidden h-64 bg-black">
+      {/* Default card art (stays underneath until the snapshot is ready) */}
+      <div className={`absolute inset-0 transition-opacity duration-700 ${showSnapshot ? "opacity-0" : "opacity-100"}`}>
+        <Image
+          src={project.image || "/placeholder.svg"}
+          alt={showSnapshot ? "" : project.title}
+          width={600}
+          height={400}
+          // Admin-provided remote images aren't in next.config remotePatterns, so serve them as-is
+          unoptimized={/^https?:\/\//i.test(project.image ?? "")}
+          className="w-full h-64 object-cover transition-transform duration-500 group-hover:scale-110"
+        />
+        {project.customText && (
+          <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+            <h3 className="text-2xl md:text-3xl font-bold font-orbitron text-white text-center">
+              {project.customText}
+            </h3>
+          </div>
+        )}
+      </div>
+
+      {/* Live homepage snapshot */}
+      {wantSnapshot && (
+        <div
+          className={`absolute inset-0 transition-opacity duration-700 ${showSnapshot ? "opacity-100" : "opacity-0"}`}
+          aria-hidden={!showSnapshot}
+        >
+          {/* Browser chrome */}
+          <div className="absolute inset-x-0 top-0 z-10 flex h-8 items-center gap-2.5 border-b border-white/10 bg-black/75 px-3 backdrop-blur-md">
+            <div className="flex shrink-0 gap-1.5" aria-hidden="true">
+              <span className="h-2 w-2 rounded-full bg-red-500/80" />
+              <span className="h-2 w-2 rounded-full bg-yellow-500/80" />
+              <span className="h-2 w-2 rounded-full bg-green-500/80" />
+            </div>
+            <div className="flex h-5 min-w-0 flex-1 items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.06] px-2 font-mono text-[10px] text-gray-400">
+              <Lock className="h-2.5 w-2.5 shrink-0 text-green-500/80" aria-hidden="true" />
+              <span className="truncate">{hostOf(project.liveUrl!)}</span>
+            </div>
+            <span className="flex shrink-0 items-center gap-1.5 font-orbitron text-[9px] font-bold uppercase tracking-wider text-red-400">
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-500 opacity-75" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-red-500" />
+              </span>
+              Live
+            </span>
+          </div>
+
+          {/* Screenshot: hovering slowly scrolls it to reveal the rest of the page */}
+          <div className="absolute inset-x-0 bottom-0 top-8">
+            <Image
+              src={`/api/snapshot/${project.id}/${project.version}`}
+              alt={`${project.title} homepage`}
+              fill
+              sizes="(min-width: 768px) 50vw, 100vw"
+              className="object-cover object-top transition-[object-position] duration-[3000ms] ease-in-out group-hover:object-bottom"
+              onLoad={() => setSnap("loaded")}
+              onError={() => setSnap("failed")}
+            />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/50 to-transparent" />
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
 interface ProjectsProps {
   projects: PublicProject[]
   section: ProjectsSection
@@ -82,9 +167,10 @@ export default function Projects({ projects, section }: ProjectsProps) {
   const isInView = useInView(ref, { once: true, margin: "-100px" })
   const [siteStatus, setSiteStatus] = useState<Record<string, SiteStatus>>({})
 
-  // Stable dependency: only re-check when the set of monitored URLs changes
+  // Stable dependency: only re-check when the set of monitored URLs changes.
+  // Every live URL is checked (online status gates the homepage snapshot); the pill still respects showStatus.
   const statusUrlsKey = Array.from(
-    new Set(projects.filter(p => p.liveUrl && p.showStatus).map(p => p.liveUrl as string))
+    new Set(projects.filter(p => p.liveUrl).map(p => p.liveUrl as string))
   ).join("\n")
 
   useEffect(() => {
@@ -137,24 +223,7 @@ export default function Projects({ projects, section }: ProjectsProps) {
               transition={{ duration: 0.6, delay: 0.2 * Math.min(index, 5) }}
               className="card group"
             >
-              <div className="relative overflow-hidden">
-                <Image
-                  src={project.image || "/placeholder.svg"}
-                  alt={project.title}
-                  width={600}
-                  height={400}
-                  // Admin-provided remote images aren't in next.config remotePatterns, so serve them as-is
-                  unoptimized={/^https?:\/\//i.test(project.image ?? "")}
-                  className="w-full h-64 object-cover transition-transform duration-500 group-hover:scale-110"
-                />
-                {project.customText && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/20">
-                    <h3 className="text-2xl md:text-3xl font-bold font-orbitron text-white text-center">
-                      {project.customText}
-                    </h3>
-                  </div>
-                )}
-              </div>
+              <ProjectMedia project={project} status={project.liveUrl ? siteStatus[project.liveUrl] : undefined} />
               <div className="p-6">
                 <h3 className="text-xl font-bold mb-2 font-orbitron">{project.title}</h3>
                 <p className="text-gray-300 mb-4">{project.description}</p>
