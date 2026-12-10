@@ -467,17 +467,15 @@ export default function Hero(_props: HeroProps) {
               <a
                 href="#projects"
                 onClick={(e) => handleHeroButtonClick(e, '#projects')}
-                className="glass-btn glass-btn--red group flex items-center gap-2.5 pl-1.5 pr-4 py-1.5 rounded-xl cursor-pointer"
+                className="glass-btn glass-btn--red group flex items-center gap-3 px-3 py-3 rounded-md cursor-pointer"
               >
-                <span className="glass-btn__icon">
-                  <AnimatedShowcaseIcon size={18} />
-                </span>
+                <AnimatedShowcaseIcon size={20} />
                 <motion.span
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ duration: 0.7, delay: 0.1 }}
-                  className="uppercase font-semibold tracking-[0.18em] text-[10px] sm:text-xs font-orbitron text-red-400 group-hover:text-red-300 transition-colors"
-                  style={{ textShadow: '0 0 10px rgba(239,68,68,0.45)' }}
+                  className="uppercase font-bold tracking-wider text-[10px] sm:text-xs font-orbitron"
+                  style={{ color: '#ef4444', textShadow: '0 0 8px rgba(239,68,68,0.8)' }}
                 >
                   Showcase
                 </motion.span>
@@ -486,17 +484,15 @@ export default function Hero(_props: HeroProps) {
               <a
                 href="#contact"
                 onClick={(e) => handleHeroButtonClick(e, '#contact')}
-                className="glass-btn glass-btn--green group flex items-center gap-2.5 pl-1.5 pr-4 py-1.5 rounded-xl cursor-pointer"
+                className="glass-btn glass-btn--green group flex items-center gap-3 px-3 py-3 rounded-md cursor-pointer"
               >
-                <span className="glass-btn__icon">
-                  <AnimatedDataStreamMailIcon size={18} color="#22c55e" />
-                </span>
+                <AnimatedDataStreamMailIcon size={20} color="#22c55e" />
                 <motion.span
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ duration: 0.7, delay: 0.3 }}
-                  className="uppercase font-semibold tracking-[0.18em] text-[10px] sm:text-xs font-orbitron text-green-400 group-hover:text-green-300 transition-colors"
-                  style={{ textShadow: '0 0 10px rgba(34,197,94,0.45)' }}
+                  className="uppercase font-bold tracking-wider text-[10px] sm:text-xs font-orbitron"
+                  style={{ color: '#22c55e', textShadow: '0 0 8px rgba(34,197,94,0.8)' }}
                 >
                   Contact
                 </motion.span>

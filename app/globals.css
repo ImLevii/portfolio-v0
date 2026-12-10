@@ -718,84 +718,34 @@ canvas.matrix-rain {
 }
 
 /* ============================================================
-   Glass buttons - frosted, layered, accent-aware
-   Usage: className="glass-btn" (+ optional glass-btn--red / --green)
+   Glass buttons - matches the terminal's DEMO/INTERACTIVE toggle
+   Usage: className="glass-btn rounded-md" (+ optional glass-btn--red / --green,
+   which only tints the keyboard focus ring)
    Unlayered on purpose so it wins over shadcn's bg-primary utilities.
    ============================================================ */
 .glass-btn {
   --glass-accent: 148 163 184; /* slate-400 (RGB triplet) */
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.02) 55%, rgba(255, 255, 255, 0) 100%),
-    radial-gradient(120% 140% at 0% 0%, rgb(var(--glass-accent) / 0.14) 0%, transparent 60%),
-    rgba(12, 12, 16, 0.45);
-  backdrop-filter: blur(14px) saturate(160%);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  /* white/10 tint over the terminal footer's dark base, so it reads the same on any backdrop */
+  background: linear-gradient(rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.1)), rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
-    0 0 0 1px rgb(var(--glass-accent) / 0.06),
-    0 6px 20px -8px rgba(0, 0, 0, 0.7);
-  transition:
-    transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 0.3s ease,
-    border-color 0.3s ease,
-    background-color 0.3s ease;
-}
-
-/* Glossy top edge highlight */
-.glass-btn::before {
-  content: "";
-  position: absolute;
-  inset: 0 12% auto 12%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
-  opacity: 0.7;
-  pointer-events: none;
-  z-index: -1;
-}
-
-/* Light sheen that sweeps across on hover */
-.glass-btn::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: -60%;
-  width: 45%;
-  background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0.16) 50%, transparent 100%);
-  transform: translateX(0) skewX(-18deg);
-  transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
-  pointer-events: none;
-  z-index: -1;
+    0 4px 12px rgba(0, 0, 0, 0.3),
+    0 2px 4px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.1);
+  transition: background-color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .glass-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
-  border-color: rgb(var(--glass-accent) / 0.45);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
-    0 0 0 1px rgb(var(--glass-accent) / 0.18),
-    0 0 22px -4px rgb(var(--glass-accent) / 0.45),
-    0 10px 28px -10px rgba(0, 0, 0, 0.8);
-}
-
-.glass-btn:hover:not(:disabled)::after {
-  transform: translateX(380%) skewX(-18deg);
-}
-
-.glass-btn:active:not(:disabled) {
-  transform: translateY(0) scale(0.98);
-  transition-duration: 0.08s;
+  background: linear-gradient(rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.15)), rgba(0, 0, 0, 0.72);
 }
 
 .glass-btn:focus-visible {
   outline: none;
   box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.3),
     inset 0 1px 0 rgba(255, 255, 255, 0.2),
     0 0 0 2px rgba(0, 0, 0, 0.9),
     0 0 0 4px rgb(var(--glass-accent) / 0.7);
@@ -803,24 +753,6 @@ canvas.matrix-rain {
 
 .glass-btn--red   { --glass-accent: 239 68 68; }
 .glass-btn--green { --glass-accent: 34 197 94; }
-
-/* Tinted icon chip that sits inside a glass button */
-.glass-btn__icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.9rem;
-  height: 1.9rem;
-  border-radius: 0.55rem;
-  background: rgb(var(--glass-accent) / 0.12);
-  box-shadow: inset 0 0 0 1px rgb(var(--glass-accent) / 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  transition: background-color 0.3s ease, box-shadow 0.3s ease;
-}
-
-.glass-btn:hover .glass-btn__icon {
-  background: rgb(var(--glass-accent) / 0.2);
-  box-shadow: inset 0 0 0 1px rgb(var(--glass-accent) / 0.45), 0 0 14px -2px rgb(var(--glass-accent) / 0.5);
-}
 
 /* Terminal light-sweep scanline (replaces a 30ms React state ticker) */
 .terminal-sweep {
@@ -834,8 +766,6 @@ canvas.matrix-rain {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .glass-btn,
-  .glass-btn::after { transition: none; }
-  .glass-btn:hover:not(:disabled) { transform: none; }
+  .glass-btn { transition: none; }
   .terminal-sweep { animation: none; opacity: 0; }
 }

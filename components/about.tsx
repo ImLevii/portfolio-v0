@@ -135,7 +135,7 @@ export default function About() {
                   el.scrollIntoView({ behavior: 'smooth' });
                 }
               }}
-              className="flex items-center gap-3 px-3 py-1.5 rounded-lg glass-btn glass-btn--green cursor-pointer group font-bold text-base text-white w-max"
+              className="flex items-center gap-3 px-3 py-1.5 rounded-md glass-btn glass-btn--green cursor-pointer group font-bold text-base text-white w-max"
               aria-label="Navigate to contact section"
             >
               <motion.span
