@@ -147,35 +147,11 @@ export function CartPopover({ user }: { user?: any }) {
     return (
         <Popover open={isOpen} onOpenChange={setIsOpen}>
             <PopoverTrigger asChild>
-                <button
-                    className={cn(
-                        "relative flex items-center justify-center rounded-md bg-white/10 border border-white/20 backdrop-blur-md hover:bg-white/15 transition-all duration-300 cursor-pointer group shadow-lg",
-                        "min-h-[44px] min-w-[44px] md:min-w-0",
-                        "gap-0 md:gap-2 px-2.5 md:px-3",
-                        "font-bold text-white"
-                    )}
-                    style={{
-                        boxShadow: '0 4px 12px rgba(0,0,0,0.3), 0 2px 4px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.2), inset 0 -1px 0 rgba(0,0,0,0.1)',
-                        backdropFilter: 'blur(16px) saturate(180%)',
-                        WebkitBackdropFilter: 'blur(16px) saturate(180%)'
-                    }}
-                >
-                    <ShoppingCart
-                        className="h-5 w-5 flex-shrink-0"
-                        style={{ color: '#22c55e', filter: 'drop-shadow(0 0 6px rgba(34,197,94,0.8))' }}
-                    />
-                    <span
-                        className="hidden md:inline relative z-10 uppercase font-bold tracking-wider text-xs font-orbitron"
-                        style={{
-                            color: '#22c55e',
-                            textShadow: '0 0 8px rgba(34,197,94,0.8)',
-                            filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.3))'
-                        }}
-                    >
-                        Cart
-                    </span>
+                <button type="button" aria-label={`Cart, ${cart.items.length} item${cart.items.length === 1 ? "" : "s"}`} className="nav-glass-btn nav-glass-btn--green">
+                    <ShoppingCart className="h-[18px] w-[18px] shrink-0" />
+                    <span className="nav-glass-btn__label hidden md:inline">Cart</span>
                     {cart.items.length > 0 && (
-                        <span className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-green-600 text-xs font-bold text-white shadow-lg shadow-green-900/50 animate-pulse">
+                        <span className="absolute -right-1.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-emerald-500 px-1 text-[10px] font-bold text-black shadow-[0_0_10px_rgba(16,185,129,0.6)]">
                             {cart.items.length}
                         </span>
                     )}

@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import { Product } from '@/lib/products'
 import { showTerminalToast } from '@/components/global/terminal-toast'
+import { useAuthStore } from '@/store/auth-store'
 
 interface CartItem extends Product {
     quantity: number
@@ -27,7 +28,13 @@ const useCart = create(
                 }
 
                 set({ items: [...get().items, { ...data, quantity: 1 }] })
-                showTerminalToast.success('Added to Cart', `${data.name} has been added to your cart.`)
+                // The cart button is only shown to signed-in users, so tell guests how to reach it
+                showTerminalToast.success(
+                    'Added to Cart',
+                    useAuthStore.getState().signedIn
+                        ? `${data.name} has been added to your cart.`
+                        : `${data.name} was saved. Sign in to view your cart and check out.`
+                )
             },
             removeItem: (id: string) => {
                 set({ items: [...get().items.filter((item) => item.id !== id)] })

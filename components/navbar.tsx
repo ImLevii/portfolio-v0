@@ -6,17 +6,24 @@ import { usePathname } from "next/navigation"
 import { Code, Menu, X, ChevronRight } from "lucide-react"
 import { motion, AnimatePresence } from "framer-motion"
 import { cn } from "@/lib/utils"
-import { SignIn } from "@/components/auth/sign-in"
+import { Register, SignIn } from "@/components/auth/sign-in"
 import { UserMenu } from "@/components/auth/user-menu"
 import type { SeasonalSettingsConfig } from "@/actions/seasonal-settings"
 
 import { CartPopover } from "@/components/shop/cart-popover"
+import { useAuthStore } from "@/store/auth-store"
 
 export default function Navbar({ user, seasonalSettings }: { user?: any; seasonalSettings?: SeasonalSettingsConfig }) {
   const [isOpen, setIsOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const pathname = usePathname()
   const isAdmin = pathname?.startsWith("/admin")
+
+  // Share signed-in state with client shop components (no SessionProvider in this app)
+  const setSignedIn = useAuthStore((st) => st.setSignedIn)
+  useEffect(() => {
+    setSignedIn(!!user)
+  }, [user, setSignedIn])
 
   const isSummer = (() => {
     // Explicit admin choice — always show palm tree regardless of `enabled`
@@ -118,15 +125,33 @@ export default function Navbar({ user, seasonalSettings }: { user?: any; seasona
               <span className={cn("absolute -bottom-1 left-0 w-0 h-0.5 transition-all duration-300 group-hover:w-full", bgColor)}></span>
             </Link>
           ))}
-          {user ? <UserMenu user={user} /> : <SignIn isShop={isShop} />}
-          <CartPopover user={user} />
+          {user ? (
+            <div className="flex items-center gap-3">
+              <UserMenu user={user} />
+              <CartPopover user={user} />
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <SignIn isShop={isShop} />
+              <Register />
+            </div>
+          )}
         </nav>
 
         {/* Mobile Menu Actions */}
         <div className="flex items-center gap-2 md:hidden">
           <div className="flex items-center gap-2">
-            <CartPopover user={user} />
-            {user ? <UserMenu user={user} /> : <SignIn compact={true} isShop={isShop} />}
+            {user ? (
+              <>
+                <CartPopover user={user} />
+                <UserMenu user={user} />
+              </>
+            ) : (
+              <>
+                <SignIn compact={true} isShop={isShop} />
+                <Register compact={true} />
+              </>
+            )}
           </div>
           <div className="w-px h-8 bg-white/10 mx-1"></div>
           <button
