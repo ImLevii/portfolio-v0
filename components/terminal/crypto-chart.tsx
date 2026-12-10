@@ -4,7 +4,9 @@ import { useEffect, useId, useMemo, useRef, useState } from "react"
 
 export type Candle = [number, number, number, number, number] // time, open, high, low, close
 
-export type XrpSnapshot = {
+export type CoinSnapshot = {
+  symbol: string
+  name: string
   price: number
   change24h: number
   volume24h: number
@@ -23,7 +25,9 @@ const BORDER = "rgba(255,255,255,0.08)"
 const TAG_BG = "#2a2e39"
 
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 })
-const fmtPrice = (p: number) => (p >= 100 ? p.toFixed(2) : p >= 1 ? p.toFixed(4) : p.toFixed(5))
+const thousands = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const fmtPrice = (p: number) =>
+  p >= 1000 ? thousands.format(p) : p >= 100 ? p.toFixed(2) : p >= 1 ? p.toFixed(4) : p.toFixed(5)
 const fmtTime = (t: number) =>
   new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })
 
@@ -39,7 +43,10 @@ function niceTicks(min: number, max: number, count: number) {
   return ticks
 }
 
-export function XrpChart({ data }: { data: XrpSnapshot }) {
+const COIN_GLYPHS: Record<string, string> = { XRP: "✕", BTC: "₿", ETH: "Ξ", SOL: "◎", DOGE: "Ð", ADA: "₳", LTC: "Ł" }
+
+export function CryptoChart({ data }: { data: CoinSnapshot }) {
+  const pair = `${data.symbol}USD`
   const wrapRef = useRef<HTMLDivElement>(null)
   const uid = useId().replace(/:/g, "")
   const [width, setWidth] = useState(0)
@@ -57,7 +64,8 @@ export function XrpChart({ data }: { data: XrpSnapshot }) {
 
   const compactLayout = width > 0 && width < 420
   const H = compactLayout ? 170 : 210
-  const axisW = compactLayout ? 52 : 60
+  // Wider price axis for 5+ digit prices like "48,922.00"
+  const axisW = (compactLayout ? 52 : 60) + (data.price >= 10000 ? 8 : 0)
   const timeH = 20
   const padTop = 30 // room for the OHLC legend
   const padLeft = 4
@@ -123,7 +131,7 @@ export function XrpChart({ data }: { data: XrpSnapshot }) {
 
   return (
     <div
-      className="xrp-chart w-full max-w-[640px] overflow-hidden rounded-lg font-mono not-italic"
+      className="crypto-chart w-full max-w-[640px] overflow-hidden rounded-lg font-mono not-italic"
       style={{
         background: "linear-gradient(180deg, rgba(19,23,34,0.96) 0%, rgba(10,10,14,0.96) 100%)",
         border: `1px solid ${BORDER}`,
@@ -142,17 +150,17 @@ export function XrpChart({ data }: { data: XrpSnapshot }) {
             style={{ background: "linear-gradient(135deg, #23292f 0%, #000 100%)", border: "1px solid rgba(255,255,255,0.15)" }}
             aria-hidden="true"
           >
-            ✕
+            {COIN_GLYPHS[data.symbol] ?? data.symbol[0]}
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-[12px] font-bold tracking-wide" style={{ color: LEGEND_TEXT }}>
-              XRPUSD
+              {pair}
               <span className="rounded px-1 py-px text-[9px] font-semibold" style={{ background: TAG_BG, color: AXIS_TEXT }}>
                 30m
               </span>
             </div>
             <div className="text-[9px] tracking-wide" style={{ color: AXIS_TEXT }}>
-              XRP / U.S. Dollar · CoinGecko
+              {data.name} / U.S. Dollar · CoinGecko
             </div>
           </div>
         </div>
@@ -222,7 +230,7 @@ export function XrpChart({ data }: { data: XrpSnapshot }) {
               onPointerDown={onPointer}
               onPointerLeave={() => setHover(null)}
               role="img"
-              aria-label={`XRP/USD 24 hour chart, last price ${fmtPrice(data.price)} dollars`}
+              aria-label={`${data.symbol}/USD 24 hour chart, last price ${fmtPrice(data.price)} dollars`}
             >
               <defs>
                 <linearGradient id={`${uid}-area`} x1="0" y1="0" x2="0" y2="1">
@@ -244,7 +252,7 @@ export function XrpChart({ data }: { data: XrpSnapshot }) {
                 fill="rgba(255,255,255,0.025)"
                 fontFamily="inherit"
               >
-                XRPUSD
+                {pair}
               </text>
 
               {/* Grid + right price axis */}

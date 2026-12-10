@@ -17,7 +17,7 @@ const nextConfig = {
               "style-src 'self' 'unsafe-inline' fonts.googleapis.com",
               "img-src 'self' data: blob: https:",
               "font-src 'self' data: fonts.gstatic.com",
-              "connect-src 'self' https://ipinfo.io https://*.vercel.sh wss://*.vercel.sh",
+              "connect-src 'self' https://*.vercel.sh wss://*.vercel.sh",
               "frame-src 'self' https://www.paypal.com",
               "object-src 'none'",
               "base-uri 'self'",

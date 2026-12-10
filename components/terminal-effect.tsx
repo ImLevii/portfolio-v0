@@ -3,7 +3,12 @@
 import { useState, useEffect, useRef, useCallback } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { useIsMobile } from "@/hooks/use-is-mobile"
-import { XrpChart, type XrpSnapshot } from "@/components/terminal/xrp-chart"
+import { CryptoChart, type CoinSnapshot } from "@/components/terminal/crypto-chart"
+import {
+  COMMANDS, COIN_KEYS, SECTIONS, HELP_TEXT, ABOUT_TEXT, SKILLS_TEXT, CONTACT_TEXT,
+  FILES, LS_TEXT, LS_ALL_TEXT, JOKES, HACK_STEPS, sudoText, suggest,
+  neofetchText, doxText, weatherText, type VisitorInfo, type WeatherData,
+} from "@/components/terminal/commands"
 
 interface TerminalEffectProps {
   commands?: string[]
@@ -40,38 +45,11 @@ const DEFAULT_COMMANDS = [
   "Looking to collaborate? Contact me below.",
 ]
 
-// Interactive commands that respond to user input
-const INTERACTIVE_COMMANDS = {
-  "help": [
-    "Available commands:",
-    "  help       Show this list",
-    "  about      Who I am",
-    "  skills     Tech stack",
-    "  contact    How to reach me",
-    "  xrp        Live XRP/USD 24h chart",
-    "  matrix     Toggle matrix rain (desktop)",
-    "  particles  Toggle particles (desktop)",
-    "  dox        Show your public IP info",
-    "  clear      Clear the screen",
-    "  exit       Back to demo mode",
-    "",
-    "Tip: Tab autocompletes, Up/Down browses history.",
-  ].join("\n"),
-  "clear": "clear",
-  "about": "I'm a passionate full-stack developer focused on creating innovative web solutions.",
-  "skills": "Frontend: React, Next.js, TypeScript, Tailwind CSS, Three.js\nBackend: Node.js, Express.js, MongoDB, GraphQL, MySQL/Prisma\nTools: Git, Docker, AWS, Vercel",
-  "contact": "Email: levi@example.com\nLinkedIn: linkedin.com/in/levi\nGitHub: github.com/levi",
-  "matrix": "matrix",
-  "particles": "particles",
-  "xrp": "xrp",
-  "dox": "dox",
-  "exit": "exit"
-}
+// Lines matching this marker render an inline price chart instead of text
+const CHART_MARKER = /^\u0000chart:(\w+)$/
 
-const COMMAND_NAMES = Object.keys(INTERACTIVE_COMMANDS)
-
-// Lines matching this marker render an inline XRP chart instead of text
-const XRP_MARKER = /^\u0000xrp:(\w+)$/
+// Typewriter queue segment for async command output
+type TypeSeg = { text: string; chunk?: number; delay?: number; pauseAfter?: number; onDone?: () => void }
 
 // Custom Demo Icon Component
 const DemoIcon = ({ isActive }: { isActive: boolean }) => {
@@ -278,12 +256,11 @@ export default function TerminalEffect({
   const [memoryUsage, setMemoryUsage] = useState(41)
   const [cpuUsage, setCpuUsage] = useState(18)
   const [manualModeSwitch, setManualModeSwitch] = useState(false)
-  const [xrpSnapshots, setXrpSnapshots] = useState<Record<string, XrpSnapshot>>({})
-  const [pendingTypeQueue, setPendingTypeQueue] = useState<string | null>(null)
-  const [pendingTypeCallback, setPendingTypeCallback] = useState<(() => void) | null>(null)
+  const [charts, setCharts] = useState<Record<string, CoinSnapshot>>({})
   const [visibleLines, setVisibleLines] = useState(30)
   const prevScrollHeight = useRef<number | null>(null)
   const stickToBottomRef = useRef(true)
+  const contentRef = useRef<HTMLDivElement>(null)
 
   const containerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -586,21 +563,139 @@ export default function TerminalEffect({
     }
   }, [isMobile])
 
-  // XRP: real 24h OHLC via our cached /api/xrp proxy; the chart is inserted inline
-  // at the point in the output where the command ran.
-  const runXrp = useCallback(async () => {
-    setDisplayedText(prev => prev + `Fetching XRP/USD market data...\n`)
+  // Single typewriter for all interactive output. One timer, one queue: output can never
+  // interleave (the old effect-driven loop double-ran under Strict Mode and garbled text).
+  const typeQueueRef = useRef<TypeSeg[]>([])
+  const typeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const cancelTyping = useCallback(() => {
+    if (typeTimerRef.current) clearTimeout(typeTimerRef.current)
+    typeTimerRef.current = null
+    typeQueueRef.current = []
+    setIsTyping(false)
+  }, [])
+
+  const typeOut = useCallback((segs: TypeSeg | TypeSeg[]) => {
+    const list = Array.isArray(segs) ? segs : [segs]
+    typeQueueRef.current.push(...list.map(seg => ({ ...seg })))
+    if (typeTimerRef.current) return
+    setIsTyping(true)
+    const step = () => {
+      const seg = typeQueueRef.current[0]
+      if (!seg) {
+        typeTimerRef.current = null
+        setIsTyping(false)
+        return
+      }
+      const piece = seg.text.slice(0, seg.chunk ?? 3)
+      seg.text = seg.text.slice(piece.length)
+      if (piece) setDisplayedText(prev => prev + piece)
+      let wait = seg.delay ?? 10
+      if (!seg.text) {
+        typeQueueRef.current.shift()
+        seg.onDone?.()
+        wait = seg.pauseAfter ?? wait
+      }
+      typeTimerRef.current = setTimeout(step, wait)
+    }
+    step()
+  }, [])
+
+  // Instant output that still respects queue order
+  const print = useCallback((text: string) => typeOut({ text, chunk: Infinity, delay: 0 }), [typeOut])
+
+  useEffect(() => () => {
+    if (typeTimerRef.current) clearTimeout(typeTimerRef.current)
+  }, [])
+
+  const compactOutput = () => (containerRef.current?.clientWidth ?? 600) < 520
+
+  // chart <coin>: real 24h OHLC via our cached /api/crypto proxy, rendered inline
+  const runChart = useCallback(async (coin: string) => {
+    print(`Fetching ${coin.toUpperCase()}/USD market data...\n`)
     try {
-      const res = await fetch('/api/xrp')
+      const res = await fetch(`/api/crypto?coin=${coin}`)
       const json = await res.json()
       if (!res.ok || !Array.isArray(json?.candles)) throw new Error(json?.error || `HTTP ${res.status}`)
       const id = Date.now().toString(36)
-      setXrpSnapshots(prev => ({ ...prev, [id]: json as XrpSnapshot }))
-      setDisplayedText(prev => prev + `\u0000xrp:${id}\n`)
+      setCharts(prev => ({ ...prev, [id]: json as CoinSnapshot }))
+      print(`\u0000chart:${id}\n`)
     } catch {
-      setDisplayedText(prev => prev + `Error: market data unavailable right now. Try again in a minute.\n`)
+      print(`Error: market data unavailable right now. Try again in a minute.\n`)
     }
-  }, [])
+  }, [print])
+
+  const runDox = useCallback(async () => {
+    typeOut({ text: "Resolving your public IP...\nQuerying geolocation...\n", chunk: 2, delay: 18, pauseAfter: 250 })
+    try {
+      const res = await fetch('/api/ipinfo', { cache: 'no-store' })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json?.error)
+      typeOut({ text: doxText(json as VisitorInfo) + "\n", chunk: 3, delay: 12 })
+    } catch {
+      print("Error: IP lookup failed. Your secrets are safe... for now.\n")
+    }
+  }, [typeOut, print])
+
+  const runWeather = useCallback(async (city: string) => {
+    print(city ? `Looking up weather for ${city}...\n` : "Detecting your location...\n")
+    try {
+      const res = await fetch(`/api/weather${city ? `?q=${encodeURIComponent(city)}` : ''}`)
+      const json = await res.json()
+      if (!res.ok) throw new Error(json?.error || 'Weather unavailable')
+      typeOut({ text: weatherText(json as WeatherData, compactOutput()) + "\n", chunk: 4, delay: 8 })
+    } catch (e) {
+      print(`Error: ${e instanceof Error && e.message ? e.message : 'weather unavailable'}\n`)
+    }
+  }, [typeOut, print])
+
+  const runPing = useCallback(async () => {
+    const host = window.location.host
+    // Probe a CDN-served static chunk: no serverless invocation, skips middleware
+    const target =
+      (document.querySelector('script[src*="/_next/static/"]') as HTMLScriptElement | null)?.src || '/'
+    print(`PING ${host}: 4 probes\n`)
+    const times: number[] = []
+    for (let i = 1; i <= 4; i++) {
+      const t0 = performance.now()
+      try {
+        await fetch(target, { method: 'HEAD', cache: 'no-store' })
+        const ms = performance.now() - t0
+        times.push(ms)
+        print(`reply from ${host}: seq=${i} time=${ms.toFixed(1)} ms\n`)
+      } catch {
+        print(`request timeout for seq=${i}\n`)
+      }
+      if (i < 4) await new Promise(r => setTimeout(r, 450))
+    }
+    const loss = Math.round(((4 - times.length) / 4) * 100)
+    const stats = times.length
+      ? `rtt min/avg/max = ${Math.min(...times).toFixed(1)}/${(times.reduce((a, b) => a + b, 0) / times.length).toFixed(1)}/${Math.max(...times).toFixed(1)} ms`
+      : 'no replies'
+    print(`--- ${host} ping statistics ---\n4 sent, ${times.length} received, ${loss}% loss\n${stats}\n`)
+  }, [print])
+
+  const runHack = useCallback(() => {
+    const desktop = !isMobile
+    const hadMatrix = showMatrix
+    if (desktop) setShowMatrix(true)
+    const segs: TypeSeg[] = [{ text: "Initializing exploit framework...\n", chunk: 2, delay: 20, pauseAfter: 300 }]
+    segs.push({ text: "[", chunk: 1, delay: 0 })
+    segs.push({ text: "■".repeat(20), chunk: 1, delay: 55 })
+    segs.push({ text: "] 100%\n", chunk: 10, delay: 0, pauseAfter: 250 })
+    for (const step of HACK_STEPS) {
+      segs.push({ text: step, chunk: 3, delay: 12, pauseAfter: 350 + Math.random() * 400 })
+      segs.push({ text: " OK\n", chunk: 10, delay: 0 })
+    }
+    segs.push({ text: "\nACCESS GRANTED\n", chunk: 1, delay: 45, pauseAfter: 900 })
+    segs.push({
+      text: "...just kidding. Want the real skills behind this? Run 'contact'.\n",
+      chunk: 2,
+      delay: 14,
+      onDone: () => { if (desktop && !hadMatrix) setShowMatrix(false) },
+    })
+    typeOut(segs)
+  }, [isMobile, showMatrix, typeOut])
 
   // Handle typing animation
   useEffect(() => {
@@ -656,64 +751,98 @@ export default function TerminalEffect({
   }, [isInteractive])
 
   // Handle interactive mode
-  const handleCommand = useCallback((command: string) => {
-    const cmd = command.toLowerCase().trim()
-    const response = INTERACTIVE_COMMANDS[cmd as keyof typeof INTERACTIVE_COMMANDS]
+  const lastJokeRef = useRef(-1)
+  const handleCommand = useCallback((raw: string, history: string[]) => {
+    const [name = '', ...rest] = raw.trim().split(/\s+/)
+    const cmd = name.toLowerCase()
+    const args = rest.join(' ')
 
-    if (response) {
-      if (cmd === 'clear') {
+    if ((COIN_KEYS as readonly string[]).includes(cmd)) return runChart(cmd)
+
+    switch (cmd) {
+      case 'help': return print(HELP_TEXT + "\n")
+      case 'about': return print(ABOUT_TEXT + "\n")
+      case 'skills': return print(SKILLS_TEXT + "\n")
+      case 'contact': return print(CONTACT_TEXT + "\n")
+      case 'clear':
+        cancelTyping()
         setDisplayedText("")
-        setXrpSnapshots({})
+        setCharts({})
         setVisibleLines(30)
         return
-      }
-      if (cmd === 'exit') {
-        handleModeSwitchRef.current?.()
-        return
-      }
-      if (cmd === 'matrix' || cmd === 'particles') {
-        if (isMobile) {
-          setDisplayedText(prev => prev + `${cmd} effect is available on desktop only.\n`)
-          return
-        }
+      case 'exit': return handleModeSwitchRef.current?.()
+      case 'matrix':
+      case 'particles': {
+        if (isMobile) return print(`${cmd} effect is available on desktop only.\n`)
         const isMatrix = cmd === 'matrix'
         const next = isMatrix ? !showMatrix : !showParticles
         if (isMatrix) setShowMatrix(next)
         else setShowParticles(next)
-        setDisplayedText(prev => prev + `${isMatrix ? 'Matrix' : 'Particle'} effect ${next ? 'enabled' : 'disabled'}\n`)
+        return print(`${isMatrix ? 'Matrix' : 'Particle'} effect ${next ? 'enabled' : 'disabled'}\n`)
+      }
+      case 'chart': {
+        const coin = (rest[0] || 'xrp').toLowerCase()
+        if (!(COIN_KEYS as readonly string[]).includes(coin)) return print(`Unknown coin '${coin}'. Try: ${COIN_KEYS.join(', ')}\n`)
+        return runChart(coin)
+      }
+      case 'dox': return runDox()
+      case 'weather': return runWeather(args)
+      case 'ping': return runPing()
+      case 'hack': return runHack()
+      case 'neofetch': return print(neofetchText(compactOutput()) + "\n")
+      case 'date': return print(new Date().toString() + "\n")
+      case 'history':
+        return print(history.map((h, i) => `${String(i + 1).padStart(4)}  ${h}`).join("\n") + "\n")
+      case 'echo': return print((args || '') + "\n")
+      case 'whoami': return print("guest. But you could be my next client. Run 'contact'.\n")
+      case 'pwd': return print("/home/guest/levik.dev\n")
+      case 'cd': return print("cd: this is a portfolio, not a filesystem. Try 'goto <section>'.\n")
+      case 'ls': {
+        if (rest[0] === 'projects' || rest[0] === 'projects/') return print("Run 'goto projects' to see them live.\n")
+        return print((rest.includes('-a') || rest.includes('-la') ? LS_ALL_TEXT : LS_TEXT) + "\n")
+      }
+      case 'cat': {
+        if (!rest[0]) return print("usage: cat <file>   (run 'ls' to see files)\n")
+        const file = FILES[rest[0]]
+        return print((file ?? `cat: ${rest[0]}: No such file or directory`) + "\n")
+      }
+      case 'goto': {
+        const section = (rest[0] || '').toLowerCase().replace(/^#/, '')
+        if (!(SECTIONS as readonly string[]).includes(section)) return print(`usage: goto <${SECTIONS.join('|')}>\n`)
+        print(`Navigating to ${section}...\n`)
+        if (section === 'shop') {
+          setTimeout(() => window.location.assign('/shop'), 400)
+          return
+        }
+        setTimeout(() => document.getElementById(section)?.scrollIntoView({ behavior: 'smooth' }), 300)
         return
       }
-      if (cmd === 'xrp') {
-        runXrp()
-        return
+      case 'joke': {
+        let i = Math.floor(Math.random() * JOKES.length)
+        if (i === lastJokeRef.current) i = (i + 1) % JOKES.length
+        lastJokeRef.current = i
+        return typeOut({ text: JOKES[i] + "\n", chunk: 2, delay: 16 })
       }
-      if (cmd === 'dox') {
-        setDisplayedText(prev => prev + `Fetching IP info...\nFetching GEO info...\n`)
-
-        fetch('https://ipinfo.io/json?token=febca1646e0805')
-          .then(res => res.json())
-          .then(data => {
-            const jsonStr = `\n${JSON.stringify(data, null, 2)}\n`
-            setPendingTypeQueue(jsonStr)
-          })
-          .catch(() => {
-            setPendingTypeQueue("\nFailed to fetch IP info.\n")
-          })
-        return
+      case 'sudo':
+        if (!args) return print("usage: sudo <command>\n")
+        return print(sudoText(args) + "\n")
+      default: {
+        const guess = suggest(cmd)
+        return print(
+          `command not found: ${name}.` + (guess ? ` Did you mean '${guess}'?` : " Type 'help' for available commands.") + "\n",
+        )
       }
-      setDisplayedText(prev => prev + `${response}\n`)
-    } else {
-      setDisplayedText(prev => prev + `Command not found: ${command.trim()}. Type 'help' for available commands.\n`)
     }
-  }, [showMatrix, showParticles, runXrp, isMobile])
+  }, [showMatrix, showParticles, isMobile, print, typeOut, cancelTyping, runChart, runDox, runWeather, runPing, runHack])
 
   // Handle keyboard input
   const handleKeyPress = useCallback((e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
       if (userInput.trim()) {
-        setCommandHistory(prev => [...prev, userInput])
-        setDisplayedText(prev => prev + `\n$ ${userInput}\n`)
-        handleCommand(userInput)
+        const nextHistory = [...commandHistory, userInput.trim()]
+        setCommandHistory(nextHistory)
+        print(`\n$ ${userInput}\n`)
+        handleCommand(userInput, nextHistory)
         setUserInput("")
         setHistoryIndex(-1)
       }
@@ -721,29 +850,31 @@ export default function TerminalEffect({
       e.preventDefault()
       const prefix = userInput.toLowerCase().trim()
       if (!prefix) return
-      const hits = COMMAND_NAMES.filter(c => c.startsWith(prefix))
-      if (hits.length === 1) setUserInput(hits[0])
-      else if (hits.length > 1) setDisplayedText(prev => prev + `\n${hits.join('  ')}\n`)
+      if (prefix.includes(' ')) return
+      const hits = COMMANDS.filter(c => c.startsWith(prefix))
+      if (hits.length === 1) setUserInput(hits[0] + ' ')
+      else if (hits.length > 1) print(`\n${hits.join('  ')}\n`)
     } else if (e.key === 'l' && e.ctrlKey) {
       e.preventDefault()
+      cancelTyping()
       setDisplayedText("")
-      setXrpSnapshots({})
+      setCharts({})
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
       if (commandHistory.length > 0) {
-        const newIndex = Math.max(-1, historyIndex - 1)
+        const newIndex = historyIndex === -1 ? commandHistory.length - 1 : Math.max(0, historyIndex - 1)
         setHistoryIndex(newIndex)
-        setUserInput(commandHistory[commandHistory.length + newIndex] || "")
+        setUserInput(commandHistory[newIndex])
       }
     } else if (e.key === 'ArrowDown') {
       e.preventDefault()
-      if (historyIndex < -1) {
-        const newIndex = Math.min(-1, historyIndex + 1)
+      if (historyIndex !== -1) {
+        const newIndex = historyIndex + 1 >= commandHistory.length ? -1 : historyIndex + 1
         setHistoryIndex(newIndex)
-        setUserInput(commandHistory[commandHistory.length + newIndex] || "")
+        setUserInput(newIndex === -1 ? "" : commandHistory[newIndex])
       }
     }
-  }, [userInput, commandHistory, historyIndex, handleCommand])
+  }, [userInput, commandHistory, historyIndex, handleCommand, print, cancelTyping])
 
   // Handle input change
   const handleInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -757,6 +888,9 @@ export default function TerminalEffect({
       const highlightSyntax = (text: string) => {
         // Define all patterns with their styling - REVAMPED COLORS
         const patterns = [
+          { regex: /\b([A-Z][A-Za-z]{1,12}:)(?=\s|$)/g, color: '#ef4444', weight: '600' }, // Labels like "OS:" / "Email:"
+          { regex: /^([A-Z][A-Z ]{3,})$/g, color: '#94a3b8', weight: '700' }, // Section headers in help
+          { regex: /([█╗╔╝╚═║]+)/g, color: '#ef4444', weight: '400' }, // ASCII logo
           { regex: /\b(import|export|default|function|return|const|let|var)\b/g, color: '#ef4444', weight: '600' }, // Red for keywords
           { regex: /(['"].*?['"])/g, color: '#fbbf24', weight: '400' }, // Amber for strings
           { regex: /(\{|\}|\[|\]|\(|\))/g, color: '#a78bfa', weight: '400' }, // Purple for brackets
@@ -764,8 +898,9 @@ export default function TerminalEffect({
           { regex: /(React|Next\.js|TypeScript|Tailwind CSS|Three\.js|Node\.js|Express\.js|MongoDB|GraphQL|MySQL|Prisma)/g, color: '#f87171', weight: '600' }, // Red for tech
           { regex: /(FullStackDeveloper)/g, color: '#ef4444', weight: '700' }, // Red for class names
           { regex: /(frontend|backend|passion)/g, color: '#a3a3a3', weight: '400' }, // Gray for props
-          { regex: /\b(help|clear|about|skills|contact|matrix|particles|xrp|dox|exit)\b/g, color: '#ef4444', weight: '600' }, // Red for commands
-          { regex: /\b(\d+(?:\.\d+)?)\b/g, color: '#ec4899', weight: '400' }, // Pink for standalone numbers (not "24h")
+          { regex: /^(\s*(?:help|clear|about|skills|contact|matrix|particles|chart|xrp|btc|eth|sol|doge|ada|ltc|dox|exit|goto|ls|cat|weather|ping|neofetch|date|history|echo|hack|joke|sudo))\b/g, color: '#ef4444', weight: '600' }, // Red for commands
+          // Pink for standalone numbers only (not inside "24h", IPs, hostnames, "10/11", "21:14")
+          { regex: /(?:^|[\s(-])(-?\d+(?:\.\d+)?)(?=[\s%),]|$)/g, color: '#ec4899', weight: '400' },
           { regex: /\b(true|false|null|undefined)\b/g, color: '#8b5cf6', weight: '400' } // Violet for booleans
         ]
 
@@ -892,6 +1027,7 @@ export default function TerminalEffect({
 
   // Handle mode switching
   const handleModeSwitch = useCallback(() => {
+    cancelTyping()
     if (isInteractive) {
       // Switch to demo mode
       setIsInteractive(false)
@@ -904,22 +1040,22 @@ export default function TerminalEffect({
       setUserInput("")
       setCommandHistory([])
       setHistoryIndex(-1)
-      setXrpSnapshots({})
+      setCharts({})
       setShowMatrix(false)
       setShowParticles(false)
     } else {
       // Switch to interactive mode
       setIsInteractive(true)
       setManualModeSwitch(true)
-      setDisplayedText("Welcome to Interactive Terminal Mode!\n\nType 'help' to see available commands, or try 'xrp'.\n")
+      setDisplayedText("Welcome to Interactive Terminal Mode!\n\nType 'help' to see available commands. Try 'neofetch', 'weather' or 'chart btc'.\n")
       setCurrentCommandIndex(0)
       setCurrentCharIndex(0)
       setIsTyping(false)
       setShowCommands(false)
-      setXrpSnapshots({})
+      setCharts({})
     }
     setVisibleLines(30)
-  }, [isInteractive])
+  }, [isInteractive, cancelTyping])
   handleModeSwitchRef.current = handleModeSwitch
 
   // Prepare welcome commands with geolocation if available
@@ -936,29 +1072,6 @@ export default function TerminalEffect({
   commands = [
     ...DEFAULT_COMMANDS
   ]
-
-  // Typing animation for queued text (used for dox command)
-  useEffect(() => {
-    if (pendingTypeQueue && !isTyping) {
-      let i = 0
-      setIsTyping(true)
-      const typeNext = () => {
-        if (i < pendingTypeQueue.length) {
-          setDisplayedText(prev => prev + pendingTypeQueue[i])
-          i++
-          setTimeout(typeNext, typingSpeed)
-        } else {
-          setIsTyping(false)
-          setPendingTypeQueue(null)
-          if (pendingTypeCallback) {
-            pendingTypeCallback()
-            setPendingTypeCallback(null)
-          }
-        }
-      }
-      typeNext()
-    }
-  }, [pendingTypeQueue, isTyping, typingSpeed, pendingTypeCallback])
 
   // Helper to split output into lines
   const outputLines = displayedText.split("\n")
@@ -1003,12 +1116,27 @@ export default function TerminalEffect({
     } else if (stickToBottomRef.current) {
       container.scrollTop = container.scrollHeight
     }
-  }, [visibleLines, displayedText, xrpSnapshots])
+  }, [visibleLines, displayedText, charts])
 
   // New command / mode switch always re-pins to the bottom
   useEffect(() => {
     stickToBottomRef.current = true
   }, [commandHistory.length, isInteractive])
+
+  // Content can grow after render (charts measuring themselves, fonts loading):
+  // keep following the bottom whenever the output's size changes
+  useEffect(() => {
+    const content = contentRef.current
+    const container = containerRef.current
+    if (!content || !container) return
+    const ro = new ResizeObserver(() => {
+      if (stickToBottomRef.current && prevScrollHeight.current === null) {
+        container.scrollTop = container.scrollHeight
+      }
+    })
+    ro.observe(content)
+    return () => ro.disconnect()
+  }, [])
 
   return (
     <motion.div
@@ -1284,11 +1412,12 @@ export default function TerminalEffect({
             ref={containerRef}
             className="terminal-scroll hide-scrollbar relative z-10 h-full overflow-y-auto p-3 sm:p-4 md:p-5 lg:p-6"
           >
+            <div ref={contentRef}>
             {linesToShow.map((line, idx) => {
               const absIndex = firstVisibleLine + idx
-              const xrp = line.match(XRP_MARKER)
-              if (xrp) {
-                const snap = xrpSnapshots[xrp[1]]
+              const chart = line.match(CHART_MARKER)
+              if (chart) {
+                const snap = charts[chart[1]]
                 return snap ? (
                   <motion.div
                     key={absIndex}
@@ -1297,7 +1426,7 @@ export default function TerminalEffect({
                     transition={{ duration: 0.35 }}
                     className="my-2.5"
                   >
-                    <XrpChart data={snap} />
+                    <CryptoChart data={snap} />
                   </motion.div>
                 ) : null
               }
@@ -1334,6 +1463,7 @@ export default function TerminalEffect({
                 />
               </div>
             )}
+            </div>
           </div>
         </div>
 
