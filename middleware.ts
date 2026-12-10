@@ -1,13 +1,22 @@
 import NextAuth from "next-auth"
+import { NextResponse } from "next/server"
 import authConfig from "@/auth.config"
 
 const { auth } = NextAuth(authConfig)
 
-import { NextResponse } from "next/server"
-
-// ... imports
+// The site is served from levik.dev; the project's default *.vercel.app production domain
+// would otherwise keep working as a duplicate site (and sign-ins there set cookies on the
+// wrong domain). /api is excluded by the matcher below, so webhooks that still target the
+// old URL keep working. Preview deployments are unaffected (VERCEL_ENV !== "production").
+const CANONICAL_HOST = "levik.dev"
 
 export default auth((req) => {
+    const host = req.headers.get("host") ?? ""
+    if (process.env.VERCEL_ENV === "production" && host.endsWith(".vercel.app")) {
+        const url = new URL(req.nextUrl.pathname + req.nextUrl.search, `https://${CANONICAL_HOST}`)
+        return NextResponse.redirect(url, 308)
+    }
+
     const isLoggedIn = !!req.auth
     const isAuthRoute = req.nextUrl.pathname.startsWith("/auth")
     const isAdminRoute = req.nextUrl.pathname.startsWith("/admin")
@@ -20,16 +29,12 @@ export default auth((req) => {
     // Protect admin routes
     if (isAdminRoute) {
         if (!isLoggedIn) {
-            console.log("Middleware: Admin route accessed, not logged in. Redirecting to signin.")
             return NextResponse.redirect(new URL("/auth/signin", req.nextUrl))
         }
 
         // @ts-ignore
         const userRole = req.auth?.user?.role || "CUSTOMER"
-        console.log(`Middleware: Admin route accessed. User Role: ${userRole}`)
-
         if (userRole !== "ADMIN" && userRole !== "Admin") {
-            console.log("Middleware: User is not ADMIN. Redirecting to /.")
             return NextResponse.redirect(new URL("/", req.nextUrl))
         }
     }
