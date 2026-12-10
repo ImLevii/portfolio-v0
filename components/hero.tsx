@@ -131,6 +131,11 @@ const AnimatedDataStreamMailIcon = ({ size = 22, color = "#22c55e" }: { size?: n
   </motion.svg>
 )
 
+// Hero/header background (imgur is allowed in next.config remotePatterns; the optimizer caches it).
+// Falls back to the bundled image if the remote host is unreachable.
+const HEADER_BG = "https://i.imgur.com/KfIxWLD.jpeg"
+const HEADER_BG_FALLBACK = "/images/circuit-bg.png"
+
 // Dynamically import the MatrixRain component with no SSR
 const MatrixRain = dynamic(() => import("./matrix-rain"), { ssr: false })
 
@@ -223,6 +228,7 @@ type HeroProps = {
 export default function Hero(_props: HeroProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [isClient, setIsClient] = useState(false)
+  const [bgSrc, setBgSrc] = useState(HEADER_BG)
 
   const isMobile = useIsMobile()
 
@@ -275,54 +281,51 @@ export default function Hero(_props: HeroProps) {
   return (
     <section
       id="home"
-      className="min-h-[70vh] sm:min-h-[60vh] flex items-center justify-center relative overflow-hidden pt-20 pb-8 sm:pt-24 sm:pb-0"
+      className="min-h-[70vh] sm:min-h-[60vh] flex items-center justify-center relative overflow-hidden pt-24 pb-12 sm:pt-28 sm:pb-14 lg:pt-32 lg:pb-20"
       ref={containerRef}
     >
-      {/* Matrix Background - only render on client side */}
-      {/* Matrix Background - only render on client side and if not mobile */}
-      {isClient && (
-        <MatrixRain
-          color="#ff0000"
-          glowIntensity={0.3}
-          density={isMobile ? 0.2 : 0.3}
-          speed={0.8}
-          opacity={0.4}
-          interactive={false}
-          enabled={true}
-        />
-      )}
-
-      {/* Background layers */}
-      <div className="absolute inset-0 z-0">
-        {/* Base circuit image - using Next.js Image for optimization */}
-        <div className="absolute inset-0 overflow-hidden opacity-30">
-          <div
-            className="absolute inset-0 bg-black"
-            style={{
-              transform: "translate(calc((var(--cx, 0.5) - 0.5) * -10px), calc((var(--cy, 0.5) - 0.5) * -10px))",
-              transition: "transform 0.3s ease-out",
-            }}
-          >
-            <Image
-              src="/images/circuit-bg.png"
-              alt="Circuit background"
-              quality={70}
-              priority
-              fill
-              sizes="100vw"
-              style={{
-                objectFit: "cover",
-                objectPosition: "center",
-                opacity: 0.7,
-                mixBlendMode: "screen",
-              }}
-              className="circuit-bg-image"
-            />
-          </div>
+      {/* Background layers (bottom -> top): header image, matrix rain, readability gradients, glow, scanline.
+          Everything lives in one z-0 stacking context so it can never sit above the content. */}
+      <div className="absolute inset-0 z-0" aria-hidden="true">
+        {/* Header image with subtle cursor parallax (oversized by 12px so edges never show while it moves) */}
+        <div
+          className="absolute -inset-3 overflow-hidden"
+          style={{
+            transform: "translate(calc((var(--cx, 0.5) - 0.5) * -10px), calc((var(--cy, 0.5) - 0.5) * -10px))",
+            transition: "transform 0.3s ease-out",
+          }}
+        >
+          <Image
+            src={bgSrc}
+            alt=""
+            quality={80}
+            priority
+            fill
+            sizes="100vw"
+            onError={() => setBgSrc(HEADER_BG_FALLBACK)}
+            // Red traces run along the bottom-centre of the banner: keep them in frame at every aspect ratio
+            className="circuit-bg-image object-cover object-[50%_80%]"
+          />
         </div>
 
-        {/* Enhanced overlay effects */}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/60 z-20"></div>
+        {/* Matrix rain over the image (the wrapper contains MatrixRain's own z-[-1]) */}
+        {isClient && (
+          <div className="absolute inset-0 z-10">
+            <MatrixRain
+              color="#ff0000"
+              glowIntensity={0.3}
+              density={isMobile ? 0.2 : 0.3}
+              speed={0.8}
+              opacity={0.4}
+              interactive={false}
+              enabled={true}
+            />
+          </div>
+        )}
+
+        {/* Readability: darken under the navbar, behind the text column, and into the page below */}
+        <div className="absolute inset-0 z-20 bg-gradient-to-b from-black/75 via-black/20 to-black/70" />
+        <div className="absolute inset-0 z-20 bg-black/40 lg:bg-transparent lg:bg-gradient-to-r lg:from-black/80 lg:via-black/35 lg:to-black/10" />
         <div className="absolute inset-0 circuit-animation opacity-20 z-30"></div>
 
         {/* Responsive glow effect */}
@@ -386,9 +389,9 @@ export default function Hero(_props: HeroProps) {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.8, delay: 0.2 }}
-                className="block text-transparent bg-clip-text bg-gradient-to-r from-slate-300 via-slate-400 to-slate-500 relative sm:transform-none sm:perspective-[1000px] sm:rotate-x-[2deg]"
+                className="block text-transparent bg-clip-text bg-gradient-to-r from-slate-100 via-slate-200 to-slate-400 relative sm:transform-none sm:perspective-[1000px] sm:rotate-x-[2deg]"
                 style={{
-                  textShadow: "0 2px 4px rgba(0,0,0,0.3), 0 4px 8px rgba(0,0,0,0.2)",
+                  filter: "drop-shadow(0 2px 6px rgba(0,0,0,0.85))",
                 }}
               > Full-Stack
               </motion.span>
@@ -396,12 +399,14 @@ export default function Hero(_props: HeroProps) {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.8, delay: 0.4 }}
-                className="block mt-1 relative sm:transform-none sm:perspective-[1000px] sm:rotate-x-[-2deg]"
+                className="block mt-1 relative text-white sm:transform-none sm:perspective-[1000px] sm:rotate-x-[-2deg]"
+                style={{ textShadow: "0 2px 10px rgba(0,0,0,0.9)" }}
               > System{" "}
                 <span
-                  className="text-transparent bg-clip-text bg-gradient-to-r from-slate-400 via-slate-500 to-slate-600 animate-gradient-x relative inline-block sm:translate-z-[20px]"
+                  className="text-transparent bg-clip-text bg-gradient-to-r from-slate-300 via-slate-400 to-slate-500 animate-gradient-x relative inline-block sm:translate-z-[20px]"
                   style={{
-                    textShadow: "0 2px 4px rgba(0,0,0,0.3), 0 4px 8px rgba(0,0,0,0.2)",
+                    textShadow: "none",
+                    filter: "drop-shadow(0 2px 6px rgba(0,0,0,0.85))",
                   }}
                 > Administrator
                 </span>
@@ -415,45 +420,45 @@ export default function Hero(_props: HeroProps) {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.6, duration: 0.8 }}
-              className="text-base md:text-lg text-gray-300/90 mb-6 max-w-2xl mx-auto lg:mx-0 leading-relaxed relative"
+              className="text-base md:text-lg text-gray-200 mb-6 max-w-2xl mx-auto lg:mx-0 leading-relaxed relative"
               style={{
-                textShadow: "0 1px 2px rgba(0,0,0,0.2)",
+                filter: "drop-shadow(0 1px 3px rgba(0,0,0,0.9))",
               }}
             >
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-gray-200 to-gray-400">
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-gray-100 to-gray-300">
                 Transforming ideas into{" "}
               </span>
               <span
-                className="text-transparent bg-clip-text bg-gradient-to-r from-slate-300 to-slate-500 relative inline-block"
+                className="text-transparent bg-clip-text bg-gradient-to-r from-slate-200 to-slate-400 relative inline-block"
                 style={{
                   transform: "translateZ(10px)",
                 }}
               >
                 digital masterpieces
               </span>
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-gray-200 to-gray-400">
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-gray-100 to-gray-300">
                 {" "}through{" "}
               </span>
               <span
-                className="text-transparent bg-clip-text bg-gradient-to-r from-slate-400 to-slate-600 relative inline-block"
+                className="text-transparent bg-clip-text bg-gradient-to-r from-slate-300 to-slate-500 relative inline-block"
                 style={{
                   transform: "translateZ(15px)",
                 }}
               >
                 elegant code
               </span>
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-gray-200 to-gray-400">
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-gray-100 to-gray-300">
                 {" "}and{" "}
               </span>
               <span
-                className="text-transparent bg-clip-text bg-gradient-to-r from-slate-500 to-slate-700 relative inline-block"
+                className="text-transparent bg-clip-text bg-gradient-to-r from-slate-300 to-slate-500 relative inline-block"
                 style={{
                   transform: "translateZ(20px)",
                 }}
               >
                 visionary design
               </span>
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-gray-200 to-gray-400">
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-gray-100 to-gray-300">
                 .
               </span>
             </motion.p>

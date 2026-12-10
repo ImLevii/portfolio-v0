@@ -87,8 +87,8 @@ export default function Navbar({ user, seasonalSettings }: { user?: any; seasona
         "fixed top-0 left-0 right-0 z-30 transition-all duration-500 font-bold text-white",
         "backdrop-blur-md border-b border-white/5",
         scrolled
-          ? `py-3 sm:py-4 bg-black/40 shadow-lg ${shadowColor}`
-          : "py-4 sm:py-6 bg-transparent"
+          ? `py-3 sm:py-4 bg-black/65 shadow-lg ${shadowColor}`
+          : "py-4 sm:py-6 bg-gradient-to-b from-black/60 to-black/10"
       )}
     >
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center relative z-50" style={{ paddingLeft: 'max(1rem, env(safe-area-inset-left))', paddingRight: 'max(1rem, env(safe-area-inset-right))' }}>
