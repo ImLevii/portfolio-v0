@@ -206,7 +206,7 @@ export function ProjectsManager({ projects, section }: { projects: Project[]; se
                                                 variant="ghost"
                                                 size="icon"
                                                 onClick={() => openEditor(project)}
-                                                className="hover:bg-blue-500/10 hover:text-blue-400"
+                                                className="hover:bg-emerald-500/10 hover:text-emerald-400"
                                                 aria-label={`Edit ${project.title}`}
                                             >
                                                 <Pencil className="h-4 w-4" />
@@ -216,7 +216,7 @@ export function ProjectsManager({ projects, section }: { projects: Project[]; se
                                                 size="icon"
                                                 disabled={pending}
                                                 onClick={() => run(() => duplicateProject(project.id), "Project duplicated (hidden until you enable it)")}
-                                                className="hover:bg-purple-500/10 hover:text-purple-400"
+                                                className="hover:bg-emerald-500/10 hover:text-emerald-400"
                                                 aria-label={`Duplicate ${project.title}`}
                                             >
                                                 <Copy className="h-4 w-4" />

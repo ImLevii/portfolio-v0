@@ -152,7 +152,7 @@ export function CarouselManager({ initialItems }: { initialItems: CarouselItem[]
                                         />
                                     </div>
                                     <div className="flex items-center gap-1">
-                                        <Button variant="ghost" size="icon" onClick={() => { setEditingItem(item); setIsDialogOpen(true) }} className="hover:bg-blue-500/10 hover:text-blue-400 transition-colors">
+                                        <Button variant="ghost" size="icon" onClick={() => { setEditingItem(item); setIsDialogOpen(true) }} className="hover:bg-emerald-500/10 hover:text-emerald-400 transition-colors">
                                             <Pencil className="h-4 w-4" />
                                         </Button>
                                         <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id)} className="hover:bg-red-500/10 hover:text-red-400 transition-colors">

@@ -63,7 +63,12 @@ export function OrderActions({ order }: OrderActionsProps) {
             <DropdownMenuContent align="end" className="bg-black/90 border-gray-800 backdrop-blur-xl text-gray-200">
                 <DropdownMenuLabel>Actions</DropdownMenuLabel>
                 <DropdownMenuItem
-                    onClick={() => navigator.clipboard.writeText(order.id)}
+                    onClick={() =>
+                        navigator.clipboard
+                            .writeText(order.id)
+                            .then(() => showTerminalToast.success("COPIED", `Order ${order.id} copied to clipboard`))
+                            .catch(() => showTerminalToast.error("COPY FAILED", order.id))
+                    }
                     className="hover:bg-white/10 hover:text-white cursor-pointer"
                 >
                     Copy Order ID

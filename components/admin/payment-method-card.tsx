@@ -21,6 +21,16 @@ const safeParseConfig = (jsonString: string) => {
     }
 };
 
+// Structured bank-transfer details (previously a raw JSON textarea). Keys match what checkout displays.
+const BANK_FIELDS: { key: string; label: string; placeholder: string; multiline?: boolean }[] = [
+    { key: "bankName", label: "Bank name", placeholder: "e.g. Chase" },
+    { key: "accountName", label: "Account holder", placeholder: "e.g. Levi K." },
+    { key: "accountNumber", label: "Account number / IBAN", placeholder: "e.g. 000123456789" },
+    { key: "routingNumber", label: "Routing / sort code", placeholder: "e.g. 021000021" },
+    { key: "swift", label: "SWIFT / BIC", placeholder: "e.g. CHASUS33" },
+    { key: "instructions", label: "Payment instructions", placeholder: "e.g. Use your order email as the payment reference.", multiline: true },
+]
+
 export function PaymentMethodCard({ method }: PaymentMethodCardProps) {
     const [isEnabled, setIsEnabled] = useState(method.isEnabled)
     const [config, setConfig] = useState(method.config || "")
@@ -62,7 +72,7 @@ export function PaymentMethodCard({ method }: PaymentMethodCardProps) {
     }
 
     return (
-        <div className="p-6 rounded-2xl glass-panel border border-gray-800/60 bg-black/40 space-y-6 hover:border-gray-700/60 transition-colors">
+        <div className="relative overflow-hidden p-6 rounded-2xl border border-white/[0.08] bg-zinc-950/70 backdrop-blur-xl space-y-6 transition-colors hover:border-emerald-500/20">
             <div className="flex items-center justify-between">
                 <div>
                     <h3 className="text-xl font-bold text-white">{method.displayName}</h3>
@@ -140,7 +150,7 @@ export function PaymentMethodCard({ method }: PaymentMethodCardProps) {
                                             const newConfig = { ...currentConfig, [key]: e.target.value }
                                             setConfig(JSON.stringify(newConfig, null, 2))
                                         }}
-                                        className="w-full bg-black/50 border border-gray-700/50 rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/20 transition-all font-mono shadow-inner"
+                                        className="w-full bg-black/50 border border-gray-700/50 rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/20 transition-all font-mono shadow-inner placeholder:text-zinc-600"
                                         placeholder={method.name === "stripe" ? "pk_test_..." : method.name === "coinbase" ? "Enter API Key" : "Enter Client ID"}
                                     />
                                 </div>
@@ -157,7 +167,7 @@ export function PaymentMethodCard({ method }: PaymentMethodCardProps) {
                                             const newConfig = { ...currentConfig, [key]: e.target.value }
                                             setConfig(JSON.stringify(newConfig, null, 2))
                                         }}
-                                        className="w-full bg-black/50 border border-gray-700/50 rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/20 transition-all font-mono shadow-inner"
+                                        className="w-full bg-black/50 border border-gray-700/50 rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/20 transition-all font-mono shadow-inner placeholder:text-zinc-600"
                                         placeholder={method.name === "stripe" ? "sk_test_..." : method.name === "coinbase" ? "Enter Webhook Secret" : "Enter Client Secret"}
                                     />
                                 </div>
@@ -176,24 +186,37 @@ export function PaymentMethodCard({ method }: PaymentMethodCardProps) {
                                             const newConfig = { ...currentConfig, [crypto]: e.target.value }
                                             setConfig(JSON.stringify(newConfig, null, 2))
                                         }}
-                                        className="w-full bg-black/50 border border-gray-700/50 rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/20 transition-all font-mono shadow-inner"
+                                        className="w-full bg-black/50 border border-gray-700/50 rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/20 transition-all font-mono shadow-inner placeholder:text-zinc-600"
                                         placeholder={`Enter ${crypto} Wallet Address`}
                                     />
                                 </div>
                             ))}
                         </div>
                     ) : (
-                        <>
-                            <label className="text-sm font-medium text-gray-300">
-                                Bank Details & Instructions (JSON)
-                            </label>
-                            <Textarea
-                                value={config}
-                                onChange={(e) => setConfig(e.target.value)}
-                                className="font-mono text-sm bg-black/50 border-white/10 min-h-[150px]"
-                                placeholder={'{"bankName": "...", "accountNumber": "..."}'}
-                            />
-                        </>
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            {BANK_FIELDS.map((field) => (
+                                <div key={field.key} className={field.multiline ? "space-y-2 sm:col-span-2" : "space-y-2"}>
+                                    <label className="text-xs font-medium text-gray-400 uppercase tracking-wider">{field.label}</label>
+                                    {field.multiline ? (
+                                        <Textarea
+                                            value={safeParseConfig(config)[field.key] || ""}
+                                            onChange={(e) => setConfig(JSON.stringify({ ...safeParseConfig(config), [field.key]: e.target.value }, null, 2))}
+                                            className="min-h-[90px] bg-black/50 border-gray-700/50 text-sm placeholder:text-zinc-600"
+                                            placeholder={field.placeholder}
+                                        />
+                                    ) : (
+                                        <input
+                                            type="text"
+                                            value={safeParseConfig(config)[field.key] || ""}
+                                            onChange={(e) => setConfig(JSON.stringify({ ...safeParseConfig(config), [field.key]: e.target.value }, null, 2))}
+                                            className="w-full bg-black/50 border border-gray-700/50 rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/20 transition-all font-mono shadow-inner placeholder:text-zinc-600"
+                                            placeholder={field.placeholder}
+                                        />
+                                    )}
+                                </div>
+                            ))}
+                            <p className="text-xs text-zinc-500 sm:col-span-2">Shown to customers at checkout when they choose bank transfer. Empty fields are hidden.</p>
+                        </div>
                     )}
 
                     <div className="flex justify-end pt-2">

@@ -21,9 +21,9 @@ export function RevenueChart({ data }: RevenueChartProps) {
 
     const chartConfig = {
         daily: { data: data.daily, color: "#10b981", gradientId: "colorGreen" }, // Emerald 500
-        weekly: { data: data.weekly, color: "#06b6d4", gradientId: "colorCyan" }, // Cyan 500
-        monthly: { data: data.monthly, color: "#8b5cf6", gradientId: "colorViolet" }, // Violet 500
-        yearly: { data: data.yearly, color: "#f59e0b", gradientId: "colorAmber" }, // Amber 500
+        weekly: { data: data.weekly, color: "#10b981", gradientId: "colorCyan" }, // one emerald accent
+        monthly: { data: data.monthly, color: "#10b981", gradientId: "colorViolet" },
+        yearly: { data: data.yearly, color: "#10b981", gradientId: "colorAmber" },
     }
 
     const currentConfig = chartConfig[activeTab as keyof typeof chartConfig]
@@ -83,16 +83,16 @@ export function RevenueChart({ data }: RevenueChartProps) {
                                         <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
                                     </linearGradient>
                                     <linearGradient id="colorCyan" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.3} />
-                                        <stop offset="95%" stopColor="#06b6d4" stopOpacity={0} />
+                                        <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
+                                        <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
                                     </linearGradient>
                                     <linearGradient id="colorViolet" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.3} />
-                                        <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0} />
+                                        <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
+                                        <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
                                     </linearGradient>
                                     <linearGradient id="colorAmber" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.3} />
-                                        <stop offset="95%" stopColor="#f59e0b" stopOpacity={0} />
+                                        <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
+                                        <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
                                     </linearGradient>
                                 </defs>
                                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />

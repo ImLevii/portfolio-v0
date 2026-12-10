@@ -1,91 +1,75 @@
 "use client"
 
+import { Fragment } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ExternalLink, Menu } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { ChevronRight, ExternalLink, Menu, Search } from "lucide-react"
 import { UserMenu } from "@/components/auth/user-menu"
-import { CartPopover } from "@/components/shop/cart-popover"
-import { isAdminLinkActive } from "@/components/admin/admin-sidebar"
-
-const quickLinks = [
-    { name: "DASHBOARD", href: "/admin" },
-    { name: "PRODUCTS", href: "/admin/products" },
-    { name: "LICENSES", href: "/licenses" },
-    { name: "SETTINGS", href: "/settings" },
-]
-
-// Same glass treatment as the cart button so the controls read as one set
-const glassStyle = {
-    boxShadow: "0 4px 12px rgba(0,0,0,0.3), 0 2px 4px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.2), inset 0 -1px 0 rgba(0,0,0,0.1)",
-    backdropFilter: "blur(16px) saturate(180%)",
-    WebkitBackdropFilter: "blur(16px) saturate(180%)",
-}
+import { adminBreadcrumbs } from "@/components/admin/nav"
 
 /**
- * Admin replacement for the site navbar: sits beside the sidebar instead of under it,
- * and has a fixed height that matches the sidebar's brand row.
+ * Admin top bar: breadcrumbs, command palette trigger, view-site and account menu.
+ * (The old duplicate quick links and the shop cart are gone: the sidebar and palette cover navigation.)
  */
-export function AdminTopbar({ user, onOpenMenu }: { user: any; onOpenMenu: () => void }) {
-    const pathname = usePathname()
+export function AdminTopbar({ user, onOpenMenu, onOpenPalette }: { user: any; onOpenMenu: () => void; onOpenPalette: () => void }) {
+    const pathname = usePathname() ?? "/admin"
+    const crumbs = adminBreadcrumbs(pathname)
 
     return (
-        <header className="sticky top-0 z-30 h-16 border-b border-white/5 bg-black/60 backdrop-blur-xl">
-            <div className="flex h-full items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-                {/* Mobile: menu toggle + brand (the sidebar is hidden) */}
-                <div className="flex items-center gap-2 md:hidden">
-                    <button
-                        type="button"
-                        onClick={onOpenMenu}
-                        aria-label="Open menu"
-                        className="-ml-2 flex h-11 w-11 items-center justify-center rounded-lg border border-white/10 text-white transition-colors hover:bg-white/10"
-                    >
-                        <Menu className="h-5 w-5" />
-                    </button>
-                    <Link href="/admin" className="font-orbitron text-lg font-bold text-white">
-                        ADMIN<span className="text-green-500">.PANEL</span>
-                    </Link>
-                </div>
+        <header className="sticky top-0 z-30 h-16 border-b border-white/[0.06] bg-black/70 backdrop-blur-xl">
+            <div className="flex h-full items-center gap-3 px-4 sm:px-6 lg:px-8">
+                <button
+                    type="button"
+                    onClick={onOpenMenu}
+                    aria-label="Open menu"
+                    className="-ml-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 text-white transition-colors hover:bg-white/10 md:hidden"
+                >
+                    <Menu className="h-5 w-5" />
+                </button>
 
-                {/* Desktop quick links */}
-                <nav className="hidden items-center gap-1 md:flex lg:gap-3">
-                    {quickLinks.map((link) => {
-                        const isActive = isAdminLinkActive(pathname, link.href)
-                        return (
-                            <Link
-                                key={link.href}
-                                href={link.href}
-                                aria-current={isActive ? "page" : undefined}
-                                className={cn(
-                                    "group relative px-2 py-1 font-orbitron text-xs font-bold tracking-wide transition-colors lg:text-sm",
-                                    isActive ? "text-green-400" : "text-white/70 hover:text-green-400"
-                                )}
-                            >
-                                {link.name}
-                                <span
-                                    className={cn(
-                                        "absolute -bottom-1 left-2 right-2 h-0.5 origin-left bg-green-500 transition-transform duration-300",
-                                        isActive ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"
-                                    )}
-                                />
-                            </Link>
-                        )
-                    })}
+                <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
+                    <ol className="flex min-w-0 items-center gap-1.5 text-sm">
+                        {crumbs.map((c, i) => {
+                            const last = i === crumbs.length - 1
+                            return (
+                                <Fragment key={`${c.label}-${i}`}>
+                                    <li className={last ? "flex min-w-0 items-center gap-1.5 font-medium text-white" : "hidden shrink-0 items-center gap-1.5 sm:flex"}>
+                                        {i > 0 && <ChevronRight aria-hidden="true" className="hidden h-3.5 w-3.5 shrink-0 text-zinc-600 sm:block" />}
+                                        {c.href && !last ? (
+                                            <Link href={c.href} className="text-zinc-500 transition-colors hover:text-emerald-400">
+                                                {c.label}
+                                            </Link>
+                                        ) : (
+                                            <span aria-current={last ? "page" : undefined} className={last ? "truncate" : undefined}>{c.label}</span>
+                                        )}
+                                    </li>
+                                </Fragment>
+                            )
+                        })}
+                    </ol>
                 </nav>
 
-                <div className="flex items-center gap-2 sm:gap-3">
-                    <Link
-                        href="/"
-                        aria-label="View site"
-                        className="hidden h-11 items-center gap-2 rounded-md border border-white/20 bg-white/10 px-3 font-orbitron text-xs font-bold uppercase tracking-wider text-white/80 transition-colors hover:bg-white/15 hover:text-white sm:flex"
-                        style={glassStyle}
-                    >
-                        <ExternalLink className="h-4 w-4" />
-                        <span className="hidden lg:inline">View Site</span>
-                    </Link>
-                    <UserMenu user={user} />
-                    <CartPopover user={user} />
-                </div>
+                <button
+                    type="button"
+                    onClick={onOpenPalette}
+                    className="flex h-10 shrink-0 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 text-sm text-zinc-500 transition-colors hover:border-emerald-500/30 hover:text-zinc-300 lg:w-64"
+                    aria-label="Search pages and actions"
+                >
+                    <Search className="h-4 w-4" />
+                    <span className="hidden flex-1 text-left lg:inline">Search or jump to...</span>
+                    <kbd className="hidden rounded-md border border-white/10 bg-black/40 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400 sm:inline">
+                        Ctrl K
+                    </kbd>
+                </button>
+
+                <Link
+                    href="/"
+                    className="hidden h-10 shrink-0 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 text-sm font-medium text-zinc-300 transition-colors hover:border-emerald-500/30 hover:text-white sm:flex"
+                >
+                    <ExternalLink className="h-4 w-4" />
+                    <span className="hidden xl:inline">View site</span>
+                </Link>
+                <UserMenu user={user} />
             </div>
         </header>
     )

@@ -93,16 +93,16 @@ export function ChatSettingsForm({ initialConfig }: ChatSettingsFormProps) {
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8 max-w-5xl mx-auto">
                 <div className="grid gap-8 md:grid-cols-2">
                     {/* General Settings */}
-                    <Card className="border-cyan-500/20 bg-black/40 backdrop-blur-xl shadow-[0_0_30px_rgba(6,182,212,0.05)] relative overflow-hidden group">
-                        <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/5 to-blue-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+                    <Card className="border-emerald-500/20 bg-black/40 backdrop-blur-xl shadow-[0_0_30px_rgba(16,185,129,0.05)] relative overflow-hidden group">
+                        <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/5 to-emerald-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
                         <CardHeader className="relative z-10 pb-2">
                             <CardTitle className="flex items-center gap-3 text-xl">
-                                <div className="h-10 w-10 rounded-xl bg-cyan-500/10 flex items-center justify-center border border-cyan-500/20 shadow-[0_0_15px_rgba(6,182,212,0.1)]">
-                                    <Power className="h-5 w-5 text-cyan-400" />
+                                <div className="h-10 w-10 rounded-xl bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20 shadow-[0_0_15px_rgba(16,185,129,0.1)]">
+                                    <Power className="h-5 w-5 text-emerald-400" />
                                 </div>
                                 <div className="flex flex-col">
-                                    <span className="text-cyan-100 font-orbitron tracking-wide">Global Control</span>
-                                    <span className="text-xs text-cyan-400/50 font-sans font-normal uppercase tracking-wider">Widget Visibility</span>
+                                    <span className="text-emerald-100 font-orbitron tracking-wide">Global Control</span>
+                                    <span className="text-xs text-emerald-400/50 font-sans font-normal uppercase tracking-wider">Widget Visibility</span>
                                 </div>
                             </CardTitle>
                         </CardHeader>
@@ -111,10 +111,10 @@ export function ChatSettingsForm({ initialConfig }: ChatSettingsFormProps) {
                                 control={form.control}
                                 name="enabled"
                                 render={({ field }) => (
-                                    <FormItem className="flex flex-row items-center justify-between rounded-xl border border-cyan-500/10 p-5 bg-cyan-500/5 transition-all hover:bg-cyan-500/10 hover:border-cyan-500/30 hover:shadow-[0_0_20px_rgba(6,182,212,0.1)]">
+                                    <FormItem className="flex flex-row items-center justify-between rounded-xl border border-emerald-500/10 p-5 bg-emerald-500/5 transition-all hover:bg-emerald-500/10 hover:border-emerald-500/30 hover:shadow-[0_0_20px_rgba(16,185,129,0.1)]">
                                         <div className="space-y-1">
-                                            <FormLabel className="text-base font-medium text-cyan-100">Live Chat System</FormLabel>
-                                            <FormDescription className="text-cyan-400/60">
+                                            <FormLabel className="text-base font-medium text-emerald-100">Live Chat System</FormLabel>
+                                            <FormDescription className="text-emerald-400/60">
                                                 Toggle this to instantly show/hide the chat widget for all visitors.
                                             </FormDescription>
                                         </div>
@@ -122,7 +122,7 @@ export function ChatSettingsForm({ initialConfig }: ChatSettingsFormProps) {
                                             <Switch
                                                 checked={field.value}
                                                 onCheckedChange={field.onChange}
-                                                className="data-[state=checked]:bg-cyan-500 data-[state=checked]:shadow-[0_0_15px_rgba(6,182,212,0.5)]"
+                                                className="data-[state=checked]:bg-emerald-500 data-[state=checked]:shadow-[0_0_15px_rgba(16,185,129,0.5)]"
                                             />
                                         </FormControl>
                                     </FormItem>
@@ -174,16 +174,16 @@ export function ChatSettingsForm({ initialConfig }: ChatSettingsFormProps) {
                         disabled={isPending}
                         className="h-12 px-8 bg-[#0a0a0a] border border-white/10 hover:bg-neutral-900 text-white shadow-lg transition-all hover:scale-105 active:scale-95 rounded-xl group relative overflow-hidden"
                     >
-                        <div className="absolute inset-0 bg-cyan-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                        <div className="absolute inset-0 bg-emerald-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                         {isPending ? (
                             <>
-                                <Loader2 className="mr-2 h-5 w-5 animate-spin text-cyan-500" />
-                                <span className="font-orbitron font-bold tracking-wider text-cyan-500">SAVING...</span>
+                                <Loader2 className="mr-2 h-5 w-5 animate-spin text-emerald-500" />
+                                <span className="font-orbitron font-bold tracking-wider text-emerald-500">SAVING...</span>
                             </>
                         ) : (
                             <>
-                                <Save className="mr-2 h-5 w-5 text-cyan-500 group-hover:text-cyan-400 group-hover:drop-shadow-[0_0_8px_rgba(6,182,212,0.8)] transition-all" />
-                                <span className="font-orbitron font-bold tracking-wider text-cyan-500 group-hover:text-cyan-400 group-hover:drop-shadow-[0_0_8px_rgba(6,182,212,0.6)] transition-all">
+                                <Save className="mr-2 h-5 w-5 text-emerald-500 group-hover:text-emerald-400 group-hover:drop-shadow-[0_0_8px_rgba(16,185,129,0.8)] transition-all" />
+                                <span className="font-orbitron font-bold tracking-wider text-emerald-500 group-hover:text-emerald-400 group-hover:drop-shadow-[0_0_8px_rgba(16,185,129,0.6)] transition-all">
                                     SAVE CONFIGURATION
                                 </span>
                             </>

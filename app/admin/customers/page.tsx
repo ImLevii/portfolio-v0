@@ -39,7 +39,7 @@ export default async function UsersPage() {
                     <TabsTrigger value="users" className="data-[state=active]:bg-emerald-500/20 data-[state=active]:text-emerald-400 font-orbitron">
                         User Management
                     </TabsTrigger>
-                    <TabsTrigger value="roles" className="data-[state=active]:bg-purple-500/20 data-[state=active]:text-purple-400 font-orbitron">
+                    <TabsTrigger value="roles" className="data-[state=active]:bg-emerald-500/20 data-[state=active]:text-emerald-400 font-orbitron">
                         Role Configuration
                     </TabsTrigger>
                 </TabsList>

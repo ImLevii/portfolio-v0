@@ -304,10 +304,25 @@ export function CartPopover({ user }: { user?: any }) {
                                             </div>
                                         );
                                     } else {
+                                        const BANK_LABELS: Record<string, string> = {
+                                            bankName: "Bank", accountName: "Account holder", accountNumber: "Account / IBAN",
+                                            routingNumber: "Routing / sort code", swift: "SWIFT / BIC", instructions: "Instructions",
+                                        };
+                                        const entries = Object.entries(config as Record<string, unknown>).filter(
+                                            ([, v]) => typeof v === "string" && v.trim()
+                                        ) as [string, string][];
+                                        if (entries.length === 0) {
+                                            return <div className="text-xs text-gray-500">Bank details will be provided after you place the order.</div>;
+                                        }
                                         return (
-                                            <div className="text-xs text-gray-300 whitespace-pre-wrap font-mono">
-                                                {JSON.stringify(config, null, 2)}
-                                            </div>
+                                            <dl className="space-y-1.5 text-xs">
+                                                {entries.map(([k, v]) => (
+                                                    <div key={k} className={k === "instructions" ? "pt-1" : "flex justify-between gap-3"}>
+                                                        <dt className="text-gray-500">{BANK_LABELS[k] ?? k}</dt>
+                                                        <dd className={k === "instructions" ? "mt-0.5 whitespace-pre-wrap text-gray-300" : "text-right font-mono text-gray-200 break-all"}>{v}</dd>
+                                                    </div>
+                                                ))}
+                                            </dl>
                                         );
                                     }
                                 })()}

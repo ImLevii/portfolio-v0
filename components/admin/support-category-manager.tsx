@@ -94,12 +94,12 @@ export function SupportCategoryManager({ initialCategories }: SupportCategoryMan
         <div className="glass-panel p-6 rounded-2xl border border-gray-800/60 bg-black/40">
             <div className="flex flex-row items-center justify-between mb-6">
                 <div>
-                    <h3 className="text-xl font-bold font-orbitron text-cyan-400">Support Categories</h3>
+                    <h3 className="text-xl font-bold font-orbitron text-emerald-400">Support Categories</h3>
                     <p className="text-sm text-gray-400 mt-1">Manage the options available in the Support Hub</p>
                 </div>
                 <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                     <DialogTrigger asChild>
-                        <Button variant="outline" className="border-cyan-500/30 text-cyan-400 hover:bg-cyan-950/30 hover:text-cyan-300">
+                        <Button variant="outline" className="border-emerald-500/30 text-emerald-400 hover:bg-emerald-950/30 hover:text-emerald-300">
                             <Plus className="h-4 w-4 mr-2" />
                             Add Category
                         </Button>
@@ -116,7 +116,7 @@ export function SupportCategoryManager({ initialCategories }: SupportCategoryMan
                                     value={newTitle}
                                     onChange={(e) => setNewTitle(e.target.value)}
                                     placeholder="e.g. Payments"
-                                    className="bg-white/5 border-gray-700 text-white placeholder:text-gray-600 focus:border-cyan-500/50"
+                                    className="bg-white/5 border-gray-700 text-white placeholder:text-gray-600 focus:border-emerald-500/50"
                                 />
                             </div>
                             <div className="space-y-2">
@@ -125,7 +125,7 @@ export function SupportCategoryManager({ initialCategories }: SupportCategoryMan
                                     value={newSubtitle}
                                     onChange={(e) => setNewSubtitle(e.target.value)}
                                     placeholder="Short description..."
-                                    className="bg-white/5 border-gray-700 text-white placeholder:text-gray-600 focus:border-cyan-500/50"
+                                    className="bg-white/5 border-gray-700 text-white placeholder:text-gray-600 focus:border-emerald-500/50"
                                 />
                             </div>
                             <div className="space-y-2">
@@ -136,7 +136,7 @@ export function SupportCategoryManager({ initialCategories }: SupportCategoryMan
                                     </SelectTrigger>
                                     <SelectContent className="bg-zinc-900 border-gray-800">
                                         {ALLOWED_ICONS.map(icon => (
-                                            <SelectItem key={icon} value={icon} className="focus:bg-cyan-500/20 focus:text-cyan-400">
+                                            <SelectItem key={icon} value={icon} className="focus:bg-emerald-500/20 focus:text-emerald-400">
                                                 <div className="flex items-center gap-2">
                                                     {iconMap[icon]}
                                                     <span className="capitalize">{icon.replace('-', ' ')}</span>
@@ -149,7 +149,7 @@ export function SupportCategoryManager({ initialCategories }: SupportCategoryMan
                         </div>
                         <DialogFooter>
                             <Button variant="ghost" onClick={() => setIsDialogOpen(false)} className="text-gray-400 hover:text-white">Cancel</Button>
-                            <Button onClick={handleCreate} disabled={isPending} className="bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white shadow-[0_0_15px_rgba(6,182,212,0.3)] border-0">
+                            <Button onClick={handleCreate} disabled={isPending} className="bg-gradient-to-r from-emerald-600 to-emerald-600 hover:from-emerald-500 hover:to-emerald-500 text-white shadow-[0_0_15px_rgba(16,185,129,0.3)] border-0">
                                 {isPending ? "Creating..." : "Create Category"}
                             </Button>
                         </DialogFooter>
@@ -165,7 +165,7 @@ export function SupportCategoryManager({ initialCategories }: SupportCategoryMan
                     initialCategories.map((cat: { id: string, title: string, subtitle: string | null, icon: string }) => (
                         <div key={cat.id} className="flex items-center gap-4 p-4 rounded-xl border border-gray-800/60 bg-gray-900/40 hover:bg-gray-800/60 group transition-all">
                             <GripVertical className="h-5 w-5 text-gray-600 cursor-move hover:text-gray-400 transition-colors" />
-                            <div className="p-3 rounded-xl bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 shadow-[0_0_10px_rgba(6,182,212,0.1)]">
+                            <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-[0_0_10px_rgba(16,185,129,0.1)]">
                                 {iconMap[cat.icon] || <MessageSquare className="h-5 w-5" />}
                             </div>
                             <div className="flex-1 min-w-0">

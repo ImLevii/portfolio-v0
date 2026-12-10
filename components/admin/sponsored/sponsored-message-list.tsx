@@ -66,7 +66,7 @@ export function SponsoredMessageList({ initialMessages }: SponsoredMessageListPr
                 <div>
                     <h2 className="text-2xl font-bold font-orbitron text-white flex items-center gap-2">
                         <Megaphone className="h-6 w-6 text-emerald-500" />
-                        Sponsored Messages
+                        Message queue
                     </h2>
                     <p className="text-zinc-400 text-sm mt-1">Manage automated announcements in the live chat.</p>
                 </div>
@@ -103,7 +103,7 @@ export function SponsoredMessageList({ initialMessages }: SponsoredMessageListPr
                                 <div className="text-xs space-y-2 text-zinc-400">
                                     <div className="flex items-center gap-2 truncate">
                                         <ExternalLink className="h-3 w-3 text-emerald-500" />
-                                        {msg.linkUrl ? <span className="text-blue-400 hover:underline">{msg.linkUrl}</span> : <span className="text-zinc-600">No link</span>}
+                                        {msg.linkUrl ? <span className="text-emerald-400 hover:underline">{msg.linkUrl}</span> : <span className="text-zinc-600">No link</span>}
                                     </div>
                                     <div className="flex items-center gap-2 truncate">
                                         <RefreshCw className="h-3 w-3 text-emerald-500" />
@@ -120,7 +120,7 @@ export function SponsoredMessageList({ initialMessages }: SponsoredMessageListPr
                             <Button
                                 variant="ghost"
                                 size="sm"
-                                className="h-8 w-8 p-0 text-zinc-400 hover:text-blue-400 hover:bg-blue-500/10 rounded-lg transition-colors"
+                                className="h-8 w-8 p-0 text-zinc-400 hover:text-emerald-400 hover:bg-emerald-500/10 rounded-lg transition-colors"
                                 onClick={() => handleEdit(msg)}
                             >
                                 <Edit className="h-4 w-4" />

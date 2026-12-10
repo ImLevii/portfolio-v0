@@ -3,13 +3,16 @@ import Link from "next/link"
 import { ArrowLeft, type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 
+// One emerald accent across the admin for a cohesive look. The `accent` prop is kept for API
+// compatibility with existing pages, but every value renders the same emerald badge.
+const EMERALD = "bg-emerald-500/10 text-emerald-400 border-emerald-500/25 shadow-[0_0_18px_rgba(16,185,129,0.18)]"
 const accents = {
-    emerald: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20 shadow-[0_0_15px_rgba(16,185,129,0.15)]",
-    blue: "bg-blue-500/10 text-blue-400 border-blue-500/20 shadow-[0_0_15px_rgba(59,130,246,0.15)]",
-    purple: "bg-purple-500/10 text-purple-400 border-purple-500/20 shadow-[0_0_15px_rgba(168,85,247,0.15)]",
-    cyan: "bg-cyan-500/10 text-cyan-400 border-cyan-500/20 shadow-[0_0_15px_rgba(6,182,212,0.15)]",
-    orange: "bg-orange-500/10 text-orange-400 border-orange-500/20 shadow-[0_0_15px_rgba(249,115,22,0.15)]",
-    pink: "bg-pink-500/10 text-pink-400 border-pink-500/20 shadow-[0_0_15px_rgba(236,72,153,0.15)]",
+    emerald: EMERALD,
+    blue: EMERALD,
+    purple: EMERALD,
+    cyan: EMERALD,
+    orange: EMERALD,
+    pink: EMERALD,
 } as const
 
 interface AdminPageHeaderProps {
@@ -43,10 +46,10 @@ export function AdminPageHeader({ title, description, icon: Icon, accent = "emer
                     </div>
                 )}
                 <div className="min-w-0">
-                    <h1 className="truncate font-orbitron text-2xl font-bold tracking-tight text-white neon-text-glow sm:text-3xl">
+                    <h1 className="truncate font-orbitron text-2xl font-bold tracking-tight text-white sm:text-[28px]">
                         {title}
                     </h1>
-                    {description && <div className="mt-1 text-sm text-zinc-400 sm:text-base">{description}</div>}
+                    {description && <div className="mt-1 text-sm text-zinc-400">{description}</div>}
                 </div>
             </div>
             {actions && <div className="flex shrink-0 flex-wrap items-center gap-3">{actions}</div>}

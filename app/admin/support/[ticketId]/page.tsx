@@ -42,7 +42,7 @@ export default async function TicketDetailPage({ params }: PageProps) {
                             <span className={cn("px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border",
                                 ticket.status === 'OPEN' ? "bg-green-500/10 text-green-400 border-green-500/20"
                                     : ticket.status === 'CLOSED' ? "bg-zinc-500/10 text-zinc-400 border-zinc-500/20"
-                                        : "bg-blue-500/10 text-blue-400 border-blue-500/20"
+                                        : "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
                             )}>
                                 {ticket.status}
                             </span>

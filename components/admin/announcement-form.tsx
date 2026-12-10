@@ -75,17 +75,17 @@ export function AnnouncementForm() {
     }
 
     return (
-        <Card className="border-purple-500/20 bg-black/40 backdrop-blur-xl mt-8 shadow-[0_0_30px_rgba(168,85,247,0.05)] relative overflow-hidden group max-w-5xl mx-auto">
-            <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 to-indigo-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+        <Card className="border-emerald-500/20 bg-black/40 backdrop-blur-xl mt-8 shadow-[0_0_30px_rgba(16,185,129,0.05)] relative overflow-hidden group max-w-5xl mx-auto">
+            <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/5 to-emerald-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
 
             <CardHeader className="relative z-10 pb-2">
                 <CardTitle className="flex items-center gap-3 text-xl">
-                    <div className="h-10 w-10 rounded-xl bg-purple-500/10 flex items-center justify-center border border-purple-500/20 shadow-[0_0_15px_rgba(168,85,247,0.1)]">
-                        <Megaphone className="h-5 w-5 text-purple-400" />
+                    <div className="h-10 w-10 rounded-xl bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20 shadow-[0_0_15px_rgba(16,185,129,0.1)]">
+                        <Megaphone className="h-5 w-5 text-emerald-400" />
                     </div>
                     <div className="flex flex-col">
-                        <span className="text-purple-100 font-orbitron tracking-wide">Global Broadcast</span>
-                        <span className="text-xs text-purple-400/50 font-sans font-normal uppercase tracking-wider">Live System Alerts</span>
+                        <span className="text-emerald-100 font-orbitron tracking-wide">Global Broadcast</span>
+                        <span className="text-xs text-emerald-400/50 font-sans font-normal uppercase tracking-wider">Live System Alerts</span>
                     </div>
                 </CardTitle>
             </CardHeader>
@@ -98,13 +98,13 @@ export function AnnouncementForm() {
                                 value={title}
                                 onChange={(e) => setTitle(e.target.value)}
                                 placeholder="e.g. MAINTENANCE ALERT"
-                                className="bg-white/5 border-white/10 text-white font-bold h-11 focus-visible:border-purple-500/50 focus-visible:ring-0 rounded-xl transition-all"
+                                className="bg-white/5 border-white/10 text-white font-bold h-11 focus-visible:border-emerald-500/50 focus-visible:ring-0 rounded-xl transition-all"
                             />
                         </div>
                         <div className="space-y-2">
                             <Label className="text-zinc-200 font-medium ml-1">Duration</Label>
                             <Select value={duration} onValueChange={setDuration}>
-                                <SelectTrigger className="bg-white/5 border-white/10 text-white h-11 rounded-xl focus:ring-purple-500/50">
+                                <SelectTrigger className="bg-white/5 border-white/10 text-white h-11 rounded-xl focus:ring-emerald-500/50">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent className="bg-zinc-950 border-zinc-800 text-white">
@@ -124,7 +124,7 @@ export function AnnouncementForm() {
                             value={text}
                             onChange={(e) => setText(e.target.value)}
                             placeholder="Type something exciting..."
-                            className="bg-white/5 border-white/10 min-h-[116px] text-white resize-none rounded-xl focus-visible:border-purple-500/50 focus-visible:ring-0 transition-all text-base"
+                            className="bg-white/5 border-white/10 min-h-[116px] text-white resize-none rounded-xl focus-visible:border-emerald-500/50 focus-visible:ring-0 transition-all text-base"
                         />
                     </div>
                 </div>
@@ -136,7 +136,7 @@ export function AnnouncementForm() {
                             value={linkUrl}
                             onChange={(e) => setLinkUrl(e.target.value)}
                             placeholder="https://example.com/promo"
-                            className="bg-black/20 border-white/10 text-blue-300 text-sm font-mono h-10 rounded-lg focus-visible:border-blue-500/50 focus-visible:ring-0"
+                            className="bg-black/20 border-white/10 text-emerald-300 text-sm font-mono h-10 rounded-lg focus-visible:border-emerald-500/50 focus-visible:ring-0"
                         />
                     </div>
 
@@ -147,13 +147,13 @@ export function AnnouncementForm() {
                                 value={imageUrl}
                                 onChange={(e) => setImageUrl(e.target.value)}
                                 placeholder="https://..."
-                                className="bg-black/20 border-white/10 text-zinc-400 text-xs h-10 rounded-lg focus-visible:border-purple-500/50 focus-visible:ring-0"
+                                className="bg-black/20 border-white/10 text-zinc-400 text-xs h-10 rounded-lg focus-visible:border-emerald-500/50 focus-visible:ring-0"
                             />
                         </div>
                         <div className="space-y-2">
                             <Label className="text-zinc-300 font-medium text-xs uppercase tracking-wider ml-1">Sound Effect</Label>
                             <Select value={sound} onValueChange={(v: any) => setSound(v)}>
-                                <SelectTrigger className="bg-black/20 border-white/10 text-zinc-300 h-10 rounded-lg focus:ring-purple-500/50">
+                                <SelectTrigger className="bg-black/20 border-white/10 text-zinc-300 h-10 rounded-lg focus:ring-emerald-500/50">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent className="bg-zinc-950 border-zinc-800 text-white">
@@ -166,7 +166,7 @@ export function AnnouncementForm() {
                         <div className="space-y-2">
                             <Label className="text-zinc-300 font-medium text-xs uppercase tracking-wider ml-1">Theme Style</Label>
                             <Select value={color} onValueChange={(v: any) => setColor(v)}>
-                                <SelectTrigger className="bg-black/20 border-white/10 text-zinc-300 h-10 rounded-lg focus:ring-purple-500/50">
+                                <SelectTrigger className="bg-black/20 border-white/10 text-zinc-300 h-10 rounded-lg focus:ring-emerald-500/50">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent className="bg-zinc-950 border-zinc-800 text-white max-h-[200px]">
@@ -190,13 +190,13 @@ export function AnnouncementForm() {
                         disabled={isPending}
                         className="flex-1 h-12 bg-[#0a0a0a] border border-white/10 hover:bg-neutral-900 text-white shadow-lg transition-all active:scale-[0.98] rounded-xl group relative overflow-hidden"
                     >
-                        <div className="absolute inset-0 bg-purple-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                        <div className="absolute inset-0 bg-emerald-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                         {isPending ? (
-                            <Loader2 className="mr-2 h-5 w-5 animate-spin text-purple-500" />
+                            <Loader2 className="mr-2 h-5 w-5 animate-spin text-emerald-500" />
                         ) : (
-                            <Send className="mr-2 h-5 w-5 text-purple-500 group-hover:text-purple-400 group-hover:drop-shadow-[0_0_8px_rgba(168,85,247,0.8)] transition-all" />
+                            <Send className="mr-2 h-5 w-5 text-emerald-500 group-hover:text-emerald-400 group-hover:drop-shadow-[0_0_8px_rgba(16,185,129,0.8)] transition-all" />
                         )}
-                        <span className="font-orbitron font-bold tracking-wider text-purple-500 group-hover:text-purple-400 group-hover:drop-shadow-[0_0_8px_rgba(168,85,247,0.6)] transition-all">
+                        <span className="font-orbitron font-bold tracking-wider text-emerald-500 group-hover:text-emerald-400 group-hover:drop-shadow-[0_0_8px_rgba(16,185,129,0.6)] transition-all">
                             BROADCAST ANNOUNCEMENT
                         </span>
                     </Button>

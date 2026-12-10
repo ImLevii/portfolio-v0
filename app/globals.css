@@ -2,13 +2,35 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Design tokens. tailwind.config.ts reads these as `hsl(var(--x))`, so they MUST be bare HSL
+   triplets. (They used to be hex values and most were missing, which made every token color
+   invalid: invisible "off" switches, transparent popovers, currentColor borders, no focus rings.) */
 :root {
-  --primary: #10b981; /* Emerald 500 */
-  --primary-dark: #059669; /* Emerald 600 */
-  --primary-light: #34d399; /* Emerald 400 */
-  --background: #000000;
-  --foreground: #ffffff;
-  --accent: #10b981;
+  --background: 0 0% 0%;
+  --foreground: 0 0% 98%;
+  --card: 240 6% 6%;
+  --card-foreground: 0 0% 98%;
+  --popover: 240 6% 6%;
+  --popover-foreground: 0 0% 98%;
+  --primary: 160 84% 39%; /* emerald-500 #10b981 */
+  --primary-foreground: 0 0% 100%;
+  --secondary: 240 4% 12%;
+  --secondary-foreground: 0 0% 98%;
+  --muted: 240 4% 12%;
+  --muted-foreground: 240 5% 65%;
+  --accent: 240 4% 14%;
+  --accent-foreground: 0 0% 98%;
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 0 0% 98%;
+  --border: 240 4% 16%;
+  --input: 240 4% 22%;
+  --ring: 160 84% 39%;
+  --chart-1: 160 84% 39%;
+  --chart-2: 199 89% 48%;
+  --chart-3: 262 83% 58%;
+  --chart-4: 38 92% 50%;
+  --chart-5: 0 72% 51%;
+  --radius: 0.75rem;
 }
 
 .bg-grid-pattern {
@@ -790,4 +812,23 @@ canvas.matrix-rain {
 @media (prefers-reduced-motion: reduce) {
   .glass-btn { transition: none; }
   .terminal-sweep { animation: none; opacity: 0; }
+}
+
+/* Admin: page entrance + nicer scrollbars */
+.admin-page-enter {
+  animation: adminPageEnter 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes adminPageEnter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-page-enter { animation: none; }
+}
+
+/* Admin-only refinement of legacy panels so older pages match the new AdminPanel surface */
+.admin-scope .glass-panel {
+  background-color: rgb(9 9 11 / 0.7);
+  border-color: rgb(255 255 255 / 0.08);
+  box-shadow: 0 8px 32px -12px rgba(0, 0, 0, 0.8);
 }

@@ -217,7 +217,7 @@ export default async function CustomerDetailsPage({ params }: CustomerDetailsPag
                     <Card className="bg-black/40 border-gray-800/60 backdrop-blur-xl">
                         <CardHeader>
                             <CardTitle className="font-orbitron text-white flex items-center gap-2">
-                                <ShoppingBag className="h-5 w-5 text-blue-500" />
+                                <ShoppingBag className="h-5 w-5 text-emerald-500" />
                                 Order History
                             </CardTitle>
                         </CardHeader>
@@ -248,7 +248,7 @@ export default async function CustomerDetailsPage({ params }: CustomerDetailsPag
                                                     ${(order.amount / 100).toFixed(2)}
                                                 </TableCell>
                                                 <TableCell>
-                                                    <Badge variant="outline" className="bg-blue-500/10 text-blue-400 border-blue-500/20 capitalize">
+                                                    <Badge variant="outline" className="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 capitalize">
                                                         {order.status}
                                                     </Badge>
                                                 </TableCell>

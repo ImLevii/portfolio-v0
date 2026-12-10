@@ -75,8 +75,8 @@ export function RoleManager({ initialRoles }: { initialRoles: RoleDefinition[] }
 
             <div className="grid gap-6">
                 {roles.map((role, index) => (
-                    <Card key={role.key} className="border-cyan-500/20 bg-black/40 backdrop-blur-md relative overflow-hidden group hover:border-cyan-500/30 transition-colors">
-                        <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/5 to-purple-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+                    <Card key={role.key} className="border-emerald-500/20 bg-black/40 backdrop-blur-md relative overflow-hidden group hover:border-emerald-500/30 transition-colors">
+                        <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/5 to-emerald-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
                         <CardHeader className="pb-3 relative z-10">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-3">
@@ -111,7 +111,7 @@ export function RoleManager({ initialRoles }: { initialRoles: RoleDefinition[] }
                                     <Input
                                         value={role.name}
                                         onChange={(e) => updateRole(index, "name", e.target.value)}
-                                        className="bg-black/50 border-white/10 h-9 text-sm focus:border-cyan-500/50 transition-colors"
+                                        className="bg-black/50 border-white/10 h-9 text-sm focus:border-emerald-500/50 transition-colors"
                                     />
                                 </div>
                                 <div className="space-y-2">
@@ -119,7 +119,7 @@ export function RoleManager({ initialRoles }: { initialRoles: RoleDefinition[] }
                                     <Input
                                         value={role.prefix}
                                         onChange={(e) => updateRole(index, "prefix", e.target.value)}
-                                        className="bg-black/50 border-white/10 h-9 text-sm focus:border-cyan-500/50 transition-colors"
+                                        className="bg-black/50 border-white/10 h-9 text-sm focus:border-emerald-500/50 transition-colors"
                                         placeholder="e.g. [Mod]"
                                     />
                                 </div>
@@ -129,7 +129,7 @@ export function RoleManager({ initialRoles }: { initialRoles: RoleDefinition[] }
                                         <Input
                                             value={role.color}
                                             onChange={(e) => updateRole(index, "color", e.target.value)}
-                                            className="bg-black/50 border-white/10 h-9 text-sm font-mono focus:border-cyan-500/50 transition-colors"
+                                            className="bg-black/50 border-white/10 h-9 text-sm font-mono focus:border-emerald-500/50 transition-colors"
                                         />
                                         <div
                                             className="h-9 w-9 rounded border border-white/10 shrink-0 shadow-[0_0_10px_rgba(0,0,0,0.5)]"
@@ -147,7 +147,7 @@ export function RoleManager({ initialRoles }: { initialRoles: RoleDefinition[] }
                                         <div
                                             key={perm.key}
                                             className={`flex items-center space-x-2 p-2 rounded border transition-all duration-300 ${role.permissions.includes(perm.key) || role.permissions.includes("all")
-                                                ? "bg-cyan-500/10 border-cyan-500/30"
+                                                ? "bg-emerald-500/10 border-emerald-500/30"
                                                 : "bg-white/5 border-white/5"
                                                 }`}
                                         >
@@ -156,12 +156,12 @@ export function RoleManager({ initialRoles }: { initialRoles: RoleDefinition[] }
                                                 checked={role.permissions.includes(perm.key) || role.permissions.includes("all")}
                                                 disabled={role.permissions.includes("all") && perm.key !== "all"}
                                                 onCheckedChange={() => togglePermission(index, perm.key)}
-                                                className="border-white/20 data-[state=checked]:bg-cyan-500 data-[state=checked]:border-cyan-500"
+                                                className="border-white/20 data-[state=checked]:bg-emerald-500 data-[state=checked]:border-emerald-500"
                                             />
                                             <label
                                                 htmlFor={`${role.key}-${perm.key}`}
                                                 className={`text-xs font-medium leading-none cursor-pointer ${role.permissions.includes(perm.key) || role.permissions.includes("all")
-                                                    ? "text-cyan-100"
+                                                    ? "text-emerald-100"
                                                     : "text-gray-400"
                                                     }`}
                                             >
@@ -196,7 +196,7 @@ export function RoleManager({ initialRoles }: { initialRoles: RoleDefinition[] }
             <div className="flex gap-4 pt-4 border-t border-white/5">
                 <Button
                     variant="outline"
-                    className="flex-1 border-dashed border-white/10 hover:bg-white/5 hover:border-cyan-500/50 text-gray-400 hover:text-cyan-400 h-12"
+                    className="flex-1 border-dashed border-white/10 hover:bg-white/5 hover:border-emerald-500/50 text-gray-400 hover:text-emerald-400 h-12"
                     onClick={() => {
                         setRoles([...roles, {
                             key: `ROLE_${roles.length + 1}`,
@@ -216,16 +216,16 @@ export function RoleManager({ initialRoles }: { initialRoles: RoleDefinition[] }
                     disabled={isLoading}
                     className="flex-1 h-12 bg-[#0a0a0a] border border-white/10 hover:bg-neutral-900 text-white shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98] rounded-xl group relative overflow-hidden"
                 >
-                    <div className="absolute inset-0 bg-cyan-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                    <div className="absolute inset-0 bg-emerald-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                     {isLoading ? (
                         <>
-                            <Loader2 className="mr-2 h-5 w-5 animate-spin text-cyan-500" />
-                            <span className="font-orbitron font-bold tracking-wider text-cyan-500">SAVING...</span>
+                            <Loader2 className="mr-2 h-5 w-5 animate-spin text-emerald-500" />
+                            <span className="font-orbitron font-bold tracking-wider text-emerald-500">SAVING...</span>
                         </>
                     ) : (
                         <>
-                            <Save className="mr-2 h-5 w-5 text-cyan-500 group-hover:text-cyan-400 group-hover:drop-shadow-[0_0_8px_rgba(6,182,212,0.8)] transition-all" />
-                            <span className="font-orbitron font-bold tracking-wider text-cyan-500 group-hover:text-cyan-400 group-hover:drop-shadow-[0_0_8px_rgba(6,182,212,0.6)] transition-all">
+                            <Save className="mr-2 h-5 w-5 text-emerald-500 group-hover:text-emerald-400 group-hover:drop-shadow-[0_0_8px_rgba(16,185,129,0.8)] transition-all" />
+                            <span className="font-orbitron font-bold tracking-wider text-emerald-500 group-hover:text-emerald-400 group-hover:drop-shadow-[0_0_8px_rgba(16,185,129,0.6)] transition-all">
                                 SAVE CONFIGURATION
                             </span>
                         </>

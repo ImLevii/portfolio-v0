@@ -87,12 +87,22 @@ export function ProductForm({ initialData, categories, action }: ProductFormProp
                                         className="w-full bg-black/40 border border-gray-800 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-green-500/50 focus:ring-1 focus:ring-green-500/50 transition-all placeholder:text-gray-700 appearance-none"
                                     >
                                         <option value="" disabled>Select a category</option>
+                                        {/* Products store the category as text: keep the current value selectable even if
+                                            it has no Category row yet (otherwise the required select blocked every edit) */}
+                                        {initialData?.category && !categories.some((c) => c.name === initialData.category) && (
+                                            <option value={initialData.category}>{initialData.category} (not in categories)</option>
+                                        )}
                                         {categories.map((cat) => (
                                             <option key={cat.id} value={cat.name}>
                                                 {cat.name}
                                             </option>
                                         ))}
                                     </select>
+                                    {categories.length === 0 && (
+                                        <p className="text-xs text-amber-400/80">
+                                            No categories yet. <a href="/admin/categories" className="underline hover:text-amber-300">Create or import categories</a> first.
+                                        </p>
+                                    )}
                                 </div>
                             </div>
 
@@ -114,11 +124,11 @@ export function ProductForm({ initialData, categories, action }: ProductFormProp
                     {/* Pricing & Inventory */}
                     <div className="bg-gray-900/50 backdrop-blur-xl border border-gray-800/50 rounded-2xl p-6 shadow-xl relative overflow-hidden group">
                         <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-                            <DollarSign className="w-24 h-24 text-blue-500 transform -rotate-12 translate-x-8 -translate-y-8" />
+                            <DollarSign className="w-24 h-24 text-emerald-500 transform -rotate-12 translate-x-8 -translate-y-8" />
                         </div>
 
                         <h3 className="text-xl font-bold font-orbitron text-white mb-6 flex items-center gap-2 relative z-10">
-                            <Tag className="h-5 w-5 text-blue-500" />
+                            <Tag className="h-5 w-5 text-emerald-500" />
                             Pricing & Inventory
                         </h3>
 
@@ -197,11 +207,11 @@ export function ProductForm({ initialData, categories, action }: ProductFormProp
                     {/* Media & Files */}
                     <div className="bg-gray-900/50 backdrop-blur-xl border border-gray-800/50 rounded-2xl p-6 shadow-xl relative overflow-hidden group">
                         <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-                            <ImageIcon className="w-24 h-24 text-purple-500 transform rotate-12 translate-x-8 -translate-y-8" />
+                            <ImageIcon className="w-24 h-24 text-emerald-500 transform rotate-12 translate-x-8 -translate-y-8" />
                         </div>
 
                         <h3 className="text-xl font-bold font-orbitron text-white mb-6 flex items-center gap-2 relative z-10">
-                            <ImageIcon className="h-5 w-5 text-purple-500" />
+                            <ImageIcon className="h-5 w-5 text-emerald-500" />
                             Media & Files
                         </h3>
 
@@ -325,14 +335,14 @@ export function ProductForm({ initialData, categories, action }: ProductFormProp
                         </div>
                     </div>
 
-                    <div className="bg-blue-500/5 border border-blue-500/20 rounded-xl p-4">
+                    <div className="bg-emerald-500/5 border border-emerald-500/20 rounded-xl p-4">
                         <div className="flex items-start gap-3">
-                            <div className="p-2 bg-blue-500/10 rounded-lg">
-                                <Box className="w-4 h-4 text-blue-400" />
+                            <div className="p-2 bg-emerald-500/10 rounded-lg">
+                                <Box className="w-4 h-4 text-emerald-400" />
                             </div>
                             <div>
-                                <h4 className="text-sm font-bold text-blue-400 font-orbitron mb-1">Pro Tip</h4>
-                                <p className="text-xs text-blue-300/70 leading-relaxed">
+                                <h4 className="text-sm font-bold text-emerald-400 font-orbitron mb-1">Pro Tip</h4>
+                                <p className="text-xs text-emerald-300/70 leading-relaxed">
                                     Use high-quality images (800x600 recommended) and descriptive markdown for the best customer experience.
                                 </p>
                             </div>

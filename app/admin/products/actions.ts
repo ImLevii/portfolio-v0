@@ -4,13 +4,14 @@ import { db } from "@/lib/db"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { auth } from "@/auth"
+import { isAdminRole } from "@/lib/is-admin"
 import { writeFile, mkdir } from "fs/promises"
 import { join } from "path"
 
 async function checkAdmin() {
     const session = await auth()
     // @ts-ignore
-    if (session?.user?.role !== "ADMIN") {
+    if (!isAdminRole((session?.user as any)?.role)) {
         throw new Error("Unauthorized")
     }
 }
@@ -128,15 +129,29 @@ export async function updateProduct(id: string, formData: FormData) {
     revalidatePath("/shop")
 }
 
-export async function deleteProduct(id: string) {
+export async function deleteProduct(id: string): Promise<{ success: boolean; error?: string }> {
     await checkAdmin()
 
-    await db.product.delete({
-        where: { id },
-    })
+    // Order items reference products without cascade, so deleting a purchased product would
+    // throw (and order history must survive anyway). Delisting is the safe alternative.
+    const sold = await db.orderItem.count({ where: { productId: id } })
+    if (sold > 0) {
+        return {
+            success: false,
+            error: `This product appears in ${sold} order${sold === 1 ? "" : "s"}. Hide it from the shop instead of deleting it.`,
+        }
+    }
+
+    try {
+        await db.product.delete({ where: { id } })
+    } catch (error) {
+        console.error("Failed to delete product:", error)
+        return { success: false, error: "Could not delete the product (it may be referenced by licenses or files)." }
+    }
 
     revalidatePath("/admin/products")
     revalidatePath("/shop")
+    return { success: true }
 }
 
 export async function toggleProductListing(id: string, isListed: boolean) {

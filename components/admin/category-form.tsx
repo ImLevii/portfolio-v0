@@ -59,7 +59,7 @@ export function CategoryForm({ initialData, action }: CategoryFormProps) {
                     <div className="grid gap-6 md:grid-cols-2">
                         <div className="space-y-2">
                             <Label className="flex items-center gap-2 text-zinc-300">
-                                <Type className="h-4 w-4 text-blue-400" />
+                                <Type className="h-4 w-4 text-emerald-400" />
                                 Name
                             </Label>
                             <Input
@@ -68,12 +68,12 @@ export function CategoryForm({ initialData, action }: CategoryFormProps) {
                                 onChange={handleNameChange}
                                 required
                                 placeholder="e.g. Gaming Gear"
-                                className="bg-white/5 border-white/10 text-zinc-200 focus:ring-blue-500/50"
+                                className="bg-white/5 border-white/10 text-zinc-200 focus:ring-emerald-500/50"
                             />
                         </div>
                         <div className="space-y-2">
                             <Label className="flex items-center gap-2 text-zinc-300">
-                                <LayoutGrid className="h-4 w-4 text-purple-400" />
+                                <LayoutGrid className="h-4 w-4 text-emerald-400" />
                                 Slug
                             </Label>
                             <Input
@@ -82,7 +82,7 @@ export function CategoryForm({ initialData, action }: CategoryFormProps) {
                                 onChange={(e) => setSlug(e.target.value)}
                                 required
                                 placeholder="e.g. gaming-gear"
-                                className="bg-white/5 border-white/10 text-zinc-200 focus:ring-purple-500/50"
+                                className="bg-white/5 border-white/10 text-zinc-200 focus:ring-emerald-500/50"
                             />
                         </div>
                     </div>
@@ -93,21 +93,21 @@ export function CategoryForm({ initialData, action }: CategoryFormProps) {
                             name="description"
                             defaultValue={initialData?.description || ""}
                             placeholder="Optional category description..."
-                            className="bg-white/5 border-white/10 text-zinc-200 focus:ring-blue-500/50 min-h-[100px]"
+                            className="bg-white/5 border-white/10 text-zinc-200 focus:ring-emerald-500/50 min-h-[100px]"
                         />
                     </div>
 
                     <div className="grid gap-6 md:grid-cols-2">
                         <div className="space-y-2">
                             <Label className="flex items-center gap-2 text-zinc-300">
-                                <ImageIcon className="h-4 w-4 text-pink-400" />
+                                <ImageIcon className="h-4 w-4 text-emerald-400" />
                                 Image URL
                             </Label>
                             <Input
                                 name="image"
                                 defaultValue={initialData?.image || ""}
                                 placeholder="https://..."
-                                className="bg-white/5 border-white/10 text-zinc-200 focus:ring-pink-500/50"
+                                className="bg-white/5 border-white/10 text-zinc-200 focus:ring-emerald-500/50"
                             />
                         </div>
                         <div className="space-y-2">
@@ -116,7 +116,7 @@ export function CategoryForm({ initialData, action }: CategoryFormProps) {
                                 name="order"
                                 type="number"
                                 defaultValue={initialData?.order || 0}
-                                className="bg-white/5 border-white/10 text-zinc-200 focus:ring-blue-500/50"
+                                className="bg-white/5 border-white/10 text-zinc-200 focus:ring-emerald-500/50"
                             />
                         </div>
                     </div>
@@ -125,7 +125,7 @@ export function CategoryForm({ initialData, action }: CategoryFormProps) {
                         <Button
                             type="submit"
                             disabled={loading}
-                            className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-orbitron"
+                            className="bg-gradient-to-r from-emerald-600 to-emerald-600 hover:from-emerald-500 hover:to-emerald-500 text-white font-orbitron"
                         >
                             {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                             <Save className="mr-2 h-4 w-4" />

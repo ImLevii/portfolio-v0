@@ -18,10 +18,9 @@ export default async function SponsoredMessagesPage() {
     return (
         <div className="space-y-6">
             <AdminPageHeader
-                title={<>Live Chat <span className="text-emerald-500">Inventory</span></>}
-                description="Control what appears in the live chat stream."
+                title="Sponsored Messages"
+                description="Automated announcements injected into the live chat."
                 icon={Megaphone}
-                accent="pink"
             />
 
             <Suspense fallback={
