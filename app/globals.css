@@ -417,9 +417,34 @@
 
 .terminal-body {
   height: 300px;
-  white-space: pre-wrap;
   font-family: "Consolas", "Monaco", "Courier New", monospace;
   line-height: 1.5;
+}
+
+@media (min-width: 1280px) {
+  .terminal-body { height: 330px; }
+}
+
+/* Terminal caret: CSS blink instead of a React interval; solid while typing */
+.terminal-caret {
+  display: inline-block;
+  width: 0.6em;
+  height: 1.15em;
+  margin-left: 2px;
+  vertical-align: -0.2em;
+  border-radius: 2px;
+  background: #ef4444;
+  box-shadow: 0 0 8px #ef4444, 0 0 16px rgba(239, 68, 68, 0.55);
+  animation: terminalCaretBlink 1.1s steps(1, end) infinite;
+}
+.terminal-caret.is-typing { animation: none; }
+
+@keyframes terminalCaretBlink {
+  50% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .terminal-caret { animation: none; }
 }
 
 .terminal-line {
@@ -679,12 +704,9 @@ canvas.matrix-rain {
     margin: 0 !important;
     padding: 0 !important;
   }
-  /* Use max-height only — no fixed height that locks the terminal */
+  /* Fixed height so typing never shifts the page layout; content scrolls inside */
   .terminal-body {
-    height: auto !important;
-    min-height: 160px;
-    max-height: 55vh;
-    padding: 0.5rem !important;
+    height: clamp(220px, 46vh, 300px) !important;
     font-size: 0.8rem !important;
   }
   .terminal-line {
@@ -697,7 +719,7 @@ canvas.matrix-rain {
 @media (max-width: 375px) {
   .terminal-body {
     font-size: 0.72rem !important;
-    max-height: 50vh;
+    height: clamp(200px, 44vh, 280px) !important;
   }
   .terminal-line {
     font-size: 0.72rem !important;
