@@ -1,68 +1,86 @@
 "use client"
 
-import { useRef } from "react"
-import { motion, useInView } from "framer-motion"
+import { useRef, useState } from "react"
+import { motion, useInView, AnimatePresence } from "framer-motion"
 import Image from "next/image"
+
+const categories = ["All", "Frontend", "Languages", "Backend", "Database", "Graphics & Motion", "Tools"] as const
+type Category = (typeof categories)[number]
 
 const techStack = [
   {
     name: "React",
+    category: "Frontend",
     logo: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/react/react-original.svg"
   },
   {
     name: "Next.js",
+    category: "Frontend",
     logo: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/nextjs/nextjs-original.svg"
   },
   {
     name: "TypeScript",
+    category: "Languages",
     logo: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/typescript/typescript-original.svg"
   },
   {
     name: "JavaScript",
+    category: "Languages",
     logo: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/javascript/javascript-original.svg"
   },
   {
     name: "Node.js",
+    category: "Backend",
     logo: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/nodejs/nodejs-original.svg"
   },
   {
     name: "Tailwind CSS",
+    category: "Frontend",
     logo: "https://www.vectorlogo.zone/logos/tailwindcss/tailwindcss-icon.svg"
   },
   {
     name: "HTML5",
+    category: "Languages",
     logo: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/html5/html5-original.svg"
   },
   {
     name: "CSS3",
+    category: "Languages",
     logo: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/css3/css3-original.svg"
   },
   {
     name: "Git",
+    category: "Tools",
     logo: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/git/git-original.svg"
   },
   {
     name: "Three.js",
+    category: "Graphics & Motion",
     logo: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/threejs/threejs-original.svg"
   },
   {
     name: "MongoDB",
+    category: "Database",
     logo: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/mongodb/mongodb-original.svg"
   },
   {
     name: "PostgreSQL",
+    category: "Database",
     logo: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/postgresql/postgresql-original.svg"
   },
   {
     name: "GraphQL",
+    category: "Backend",
     logo: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/graphql/graphql-plain.svg"
   },
   {
     name: "Framer Motion",
+    category: "Graphics & Motion",
     logo: "https://assets.streamlinehq.com/image/private/w_300,h_300,ar_1/f_auto/v1/icons/design/framer-juy68xjgctdz8ny5xhq3lb.png/framer-327cd591thw0mfx6rzkm4q.png?_a=DATAdtXyZAA0"
   },
   {
     name: "WebGL",
+    category: "Graphics & Motion",
     logo: "https://images.icon-icons.com/3915/PNG/512/webgl_logo_icon_249211.png"
   }
 ]
@@ -70,6 +88,8 @@ const techStack = [
 export default function Skills() {
   const ref = useRef<HTMLDivElement>(null)
   const isInView = useInView(ref, { once: true, margin: "-100px" })
+  const [active, setActive] = useState<Category>("All")
+  const visible = active === "All" ? techStack : techStack.filter((t) => t.category === active)
 
   return (
     <section id="skills" className="section-padding py-24 relative overflow-hidden">
@@ -95,106 +115,84 @@ export default function Skills() {
           </p>
         </motion.div>
 
-        {/* Tech Stack Carousel */}
+        {/* Category filter */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
+          transition={{ duration: 0.8, delay: 0.1 }}
+          className="flex flex-wrap justify-center gap-2 mb-10"
+          role="tablist"
+          aria-label="Filter technologies by category"
+        >
+          {categories.map((cat) => {
+            const count = cat === "All" ? techStack.length : techStack.filter((t) => t.category === cat).length
+            const selected = active === cat
+            return (
+              <button
+                key={cat}
+                role="tab"
+                aria-selected={selected}
+                onClick={() => setActive(cat)}
+                className={`px-4 py-2 rounded-full text-sm font-medium border transition-all duration-300 ${
+                  selected
+                    ? "bg-red-500 border-red-500 text-white shadow-lg shadow-red-500/30"
+                    : "bg-white/5 border-white/20 text-gray-300 hover:border-red-500/50 hover:text-white"
+                }`}
+              >
+                {cat} <span className="opacity-60 text-xs">{count}</span>
+              </button>
+            )
+          })}
+        </motion.div>
+
+        {/* Tech grid */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
           transition={{ duration: 0.8, delay: 0.2 }}
-          className="mt-16"
+          className="relative mx-2 sm:mx-4 md:mx-8"
         >
-          {/* Enhanced carousel container with sophisticated backdrop */}
-          <div className="relative mx-2 sm:mx-4 md:mx-8">
-            {/* Carousel backdrop with multiple layers */}
-            <div className="absolute inset-0 rounded-2xl carousel-backdrop">
-              {/* Animated SVG background */}
-              <div className="absolute inset-0 opacity-20">
-                <Image
-                  src="/placeholder-animated.svg"
-                  alt=""
-                  fill
-                  className="object-cover rounded-2xl"
-                  style={{ objectPosition: 'center' }}
-                />
-              </div>
-              
-              <div className="carousel-glow"></div>
-              <div className="carousel-scan-line"></div>
-              <div className="geometric-pattern"></div>
-              
-              {/* Floating particles */}
-              <div className="floating-particles">
-                <div className="floating-particle"></div>
-                <div className="floating-particle"></div>
-                <div className="floating-particle"></div>
-              </div>
-            </div>
-            
-            {/* Carousel content */}
-            <div className="relative overflow-hidden p-3 sm:p-4 md:p-6 lg:p-8 rounded-xl">
-              <div
-                className="carousel-track flex min-w-max animate-scroll-mobile md:animate-scroll"
-                tabIndex={0}
-                onMouseDown={e => {
-                  e.currentTarget.classList.add('paused')
-                }}
-                onMouseUp={e => {
-                  e.currentTarget.classList.remove('paused')
-                }}
-                onMouseLeave={e => {
-                  e.currentTarget.classList.remove('paused')
-                }}
-                onTouchStart={e => {
-                  e.currentTarget.classList.add('paused')
-                }}
-                onTouchEnd={e => {
-                  e.currentTarget.classList.remove('paused')
-                }}
-              >
-                {/* First set of items */}
-                {techStack.map((tech, index) => (
-                  <div
-                    key={`first-${index}`}
-                    className="tech-card flex-shrink-0 mx-1.5 sm:mx-2 md:mx-3 lg:mx-4 px-2 sm:px-3 md:px-4 lg:px-6 py-2.5 sm:py-3 md:py-4 bg-white/10 backdrop-blur-md rounded-xl border border-white/20 hover:border-red-500/50 transition-all duration-300 hover:bg-white/15 flex flex-col items-center justify-center min-w-[70px] sm:min-w-[85px] md:min-w-[100px] lg:min-w-[120px] shadow-lg shadow-black/20 hover:shadow-xl hover:shadow-red-500/20 group"
-                  >
-                    {/* Glow effect on hover */}
-                    <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-red-500/0 via-red-500/10 to-red-500/0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                    
-                    <div className="relative z-10 w-7 h-7 sm:w-8 sm:h-8 md:w-10 md:h-10 lg:w-12 lg:h-12 mb-1.5 sm:mb-2 flex items-center justify-center">
-                      <Image
-                        src={tech.logo}
-                        alt={tech.name}
-                        width={48}
-                        height={48}
-                        className="w-full h-full object-contain filter drop-shadow-lg group-hover:scale-110 transition-transform duration-300"
-                      />
-                    </div>
-                    <span className="relative z-10 text-white font-medium text-[10px] sm:text-xs md:text-sm text-center group-hover:text-red-300 transition-colors duration-300 leading-tight">{tech.name}</span>
-                  </div>
-                ))}
-                {/* Duplicate set for seamless loop */}
-                {techStack.map((tech, index) => (
-                  <div
-                    key={`second-${index}`}
-                    className="tech-card flex-shrink-0 mx-1.5 sm:mx-2 md:mx-3 lg:mx-4 px-2 sm:px-3 md:px-4 lg:px-6 py-2.5 sm:py-3 md:py-4 bg-white/10 backdrop-blur-md rounded-xl border border-white/20 hover:border-red-500/50 transition-all duration-300 hover:bg-white/15 flex flex-col items-center justify-center min-w-[70px] sm:min-w-[85px] md:min-w-[100px] lg:min-w-[120px] shadow-lg shadow-black/20 hover:shadow-xl hover:shadow-red-500/20 group"
-                  >
-                    {/* Glow effect on hover */}
-                    <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-red-500/0 via-red-500/10 to-red-500/0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                    
-                    <div className="relative z-10 w-7 h-7 sm:w-8 sm:h-8 md:w-10 md:h-10 lg:w-12 lg:h-12 mb-1.5 sm:mb-2 flex items-center justify-center">
-                      <Image
-                        src={tech.logo}
-                        alt={tech.name}
-                        width={48}
-                        height={48}
-                        className="w-full h-full object-contain filter drop-shadow-lg group-hover:scale-110 transition-transform duration-300"
-                      />
-                    </div>
-                    <span className="relative z-10 text-white font-medium text-[10px] sm:text-xs md:text-sm text-center group-hover:text-red-300 transition-colors duration-300 leading-tight">{tech.name}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
+          <div className="absolute inset-0 rounded-2xl carousel-backdrop">
+            <div className="carousel-glow"></div>
+            <div className="geometric-pattern"></div>
           </div>
+
+          <motion.div
+            layout
+            className="relative grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3 sm:gap-4 p-4 sm:p-6 md:p-8"
+          >
+            <AnimatePresence mode="popLayout">
+              {visible.map((tech) => (
+                <motion.div
+                  key={tech.name}
+                  layout
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.8 }}
+                  whileHover={{ y: -6 }}
+                  transition={{ duration: 0.3 }}
+                  className="tech-card relative px-2 py-4 sm:py-5 bg-white/10 backdrop-blur-md rounded-xl border border-white/20 hover:border-red-500/50 hover:bg-white/15 flex flex-col items-center justify-center shadow-lg shadow-black/20 hover:shadow-xl hover:shadow-red-500/20 group"
+                >
+                  <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-red-500/0 via-red-500/10 to-red-500/0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                  <div className="relative z-10 w-10 h-10 md:w-12 md:h-12 mb-2 flex items-center justify-center">
+                    <Image
+                      src={tech.logo}
+                      alt={tech.name}
+                      width={48}
+                      height={48}
+                      className="w-full h-full object-contain drop-shadow-lg group-hover:scale-110 transition-transform duration-300"
+                    />
+                  </div>
+                  <span className="relative z-10 text-white font-medium text-xs md:text-sm text-center group-hover:text-red-300 transition-colors duration-300 leading-tight">
+                    {tech.name}
+                  </span>
+                  <span className="relative z-10 mt-1 text-[10px] uppercase tracking-wider text-gray-400">
+                    {tech.category}
+                  </span>
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </motion.div>
         </motion.div>
       </div>
     </section>
