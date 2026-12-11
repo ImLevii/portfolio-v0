@@ -129,70 +129,54 @@ export default function Skills() {
               </div>
             </div>
             
-            {/* Carousel content */}
-            <div className="relative overflow-hidden p-3 sm:p-4 md:p-6 lg:p-8 rounded-xl">
-              <div
-                className="carousel-track flex min-w-max animate-scroll-mobile md:animate-scroll"
-                tabIndex={0}
-                onMouseDown={e => {
-                  e.currentTarget.classList.add('paused')
-                }}
-                onMouseUp={e => {
-                  e.currentTarget.classList.remove('paused')
-                }}
-                onMouseLeave={e => {
-                  e.currentTarget.classList.remove('paused')
-                }}
-                onTouchStart={e => {
-                  e.currentTarget.classList.add('paused')
-                }}
-                onTouchEnd={e => {
-                  e.currentTarget.classList.remove('paused')
-                }}
-              >
-                {/* First set of items */}
-                {techStack.map((tech, index) => (
-                  <div
-                    key={`first-${index}`}
-                    className="tech-card flex-shrink-0 mx-1.5 sm:mx-2 md:mx-3 lg:mx-4 px-2 sm:px-3 md:px-4 lg:px-6 py-2.5 sm:py-3 md:py-4 bg-white/10 backdrop-blur-md rounded-xl border border-white/20 hover:border-red-500/50 transition-all duration-300 hover:bg-white/15 flex flex-col items-center justify-center min-w-[70px] sm:min-w-[85px] md:min-w-[100px] lg:min-w-[120px] shadow-lg shadow-black/20 hover:shadow-xl hover:shadow-red-500/20 group"
-                  >
-                    {/* Glow effect on hover */}
-                    <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-red-500/0 via-red-500/10 to-red-500/0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                    
-                    <div className="relative z-10 w-7 h-7 sm:w-8 sm:h-8 md:w-10 md:h-10 lg:w-12 lg:h-12 mb-1.5 sm:mb-2 flex items-center justify-center">
-                      <Image
-                        src={tech.logo}
-                        alt={tech.name}
-                        width={48}
-                        height={48}
-                        className="w-full h-full object-contain filter drop-shadow-lg group-hover:scale-110 transition-transform duration-300"
-                      />
-                    </div>
-                    <span className="relative z-10 text-white font-medium text-[10px] sm:text-xs md:text-sm text-center group-hover:text-red-300 transition-colors duration-300 leading-tight">{tech.name}</span>
-                  </div>
-                ))}
-                {/* Duplicate set for seamless loop */}
-                {techStack.map((tech, index) => (
-                  <div
-                    key={`second-${index}`}
-                    className="tech-card flex-shrink-0 mx-1.5 sm:mx-2 md:mx-3 lg:mx-4 px-2 sm:px-3 md:px-4 lg:px-6 py-2.5 sm:py-3 md:py-4 bg-white/10 backdrop-blur-md rounded-xl border border-white/20 hover:border-red-500/50 transition-all duration-300 hover:bg-white/15 flex flex-col items-center justify-center min-w-[70px] sm:min-w-[85px] md:min-w-[100px] lg:min-w-[120px] shadow-lg shadow-black/20 hover:shadow-xl hover:shadow-red-500/20 group"
-                  >
-                    {/* Glow effect on hover */}
-                    <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-red-500/0 via-red-500/10 to-red-500/0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                    
-                    <div className="relative z-10 w-7 h-7 sm:w-8 sm:h-8 md:w-10 md:h-10 lg:w-12 lg:h-12 mb-1.5 sm:mb-2 flex items-center justify-center">
-                      <Image
-                        src={tech.logo}
-                        alt={tech.name}
-                        width={48}
-                        height={48}
-                        className="w-full h-full object-contain filter drop-shadow-lg group-hover:scale-110 transition-transform duration-300"
-                      />
-                    </div>
-                    <span className="relative z-10 text-white font-medium text-[10px] sm:text-xs md:text-sm text-center group-hover:text-red-300 transition-colors duration-300 leading-tight">{tech.name}</span>
-                  </div>
-                ))}
-              </div>
+            {/* Carousel content: two rows scrolling in opposite directions */}
+            <div
+              className="relative overflow-hidden py-3 sm:py-4 md:py-6 rounded-xl space-y-3 md:space-y-4"
+              style={{
+                maskImage: "linear-gradient(to right, transparent, black 8%, black 92%, transparent)",
+                WebkitMaskImage: "linear-gradient(to right, transparent, black 8%, black 92%, transparent)",
+              }}
+            >
+              {[
+                { items: techStack, reverse: false },
+                { items: [...techStack].reverse(), reverse: true },
+              ].map((row, rowIndex) => (
+                <div
+                  key={rowIndex}
+                  className={`carousel-track flex min-w-max animate-scroll-mobile md:animate-scroll hover:[animation-play-state:paused] motion-reduce:animate-none ${
+                    row.reverse ? "[animation-direction:reverse]" : ""
+                  }`}
+                  tabIndex={0}
+                  onMouseDown={e => e.currentTarget.classList.add('paused')}
+                  onMouseUp={e => e.currentTarget.classList.remove('paused')}
+                  onMouseLeave={e => e.currentTarget.classList.remove('paused')}
+                  onTouchStart={e => e.currentTarget.classList.add('paused')}
+                  onTouchEnd={e => e.currentTarget.classList.remove('paused')}
+                >
+                  {/* Rendered twice for a seamless loop */}
+                  {[0, 1].map(copy =>
+                    row.items.map((tech) => (
+                      <div
+                        key={`${rowIndex}-${copy}-${tech.name}`}
+                        aria-hidden={copy === 1}
+                        className="tech-card relative flex-shrink-0 mx-1.5 sm:mx-2 md:mx-3 lg:mx-4 px-2 sm:px-3 md:px-4 lg:px-6 py-2.5 sm:py-3 md:py-4 bg-white/10 backdrop-blur-md rounded-xl border border-white/20 hover:border-red-500/50 transition-all duration-300 hover:bg-white/15 hover:-translate-y-1 flex flex-col items-center justify-center min-w-[70px] sm:min-w-[85px] md:min-w-[100px] lg:min-w-[120px] shadow-lg shadow-black/20 hover:shadow-xl hover:shadow-red-500/20 group"
+                      >
+                        <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-red-500/0 via-red-500/10 to-red-500/0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                        <div className="relative z-10 w-7 h-7 sm:w-8 sm:h-8 md:w-10 md:h-10 lg:w-12 lg:h-12 mb-1.5 sm:mb-2 flex items-center justify-center">
+                          <Image
+                            src={tech.logo}
+                            alt={copy === 0 ? tech.name : ""}
+                            width={48}
+                            height={48}
+                            className="w-full h-full object-contain filter drop-shadow-lg group-hover:scale-110 transition-transform duration-300"
+                          />
+                        </div>
+                        <span className="relative z-10 text-white font-medium text-[10px] sm:text-xs md:text-sm text-center group-hover:text-red-300 transition-colors duration-300 leading-tight">{tech.name}</span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              ))}
             </div>
           </div>
         </motion.div>
