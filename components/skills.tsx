@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef } from "react"
+import { useEffect, useRef } from "react"
 import { motion, useInView } from "framer-motion"
 import Image from "next/image"
 
@@ -67,8 +67,53 @@ const techStack = [
   }
 ]
 
+const AUTO_SPEED = 50 // px per second
+
 export default function Skills() {
   const ref = useRef<HTMLDivElement>(null)
+  const trackRef = useRef<HTMLDivElement>(null)
+  const offset = useRef(0)
+  const drag = useRef<{ id: number; lastX: number } | null>(null)
+
+  const apply = () => {
+    const el = trackRef.current
+    if (!el) return
+    const half = el.scrollWidth / 2
+    if (half > 0) offset.current = ((offset.current % half) + half) % half
+    el.style.transform = `translateX(${-offset.current}px)`
+  }
+
+  useEffect(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    let raf = 0
+    let last = performance.now()
+    const tick = (now: number) => {
+      const dt = Math.min(now - last, 100) / 1000
+      last = now
+      if (!drag.current && !reduce) {
+        offset.current += AUTO_SPEED * dt
+        apply()
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [])
+
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    drag.current = { id: e.pointerId, lastX: e.clientX }
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = drag.current
+    if (!d || d.id !== e.pointerId) return
+    offset.current -= e.clientX - d.lastX
+    d.lastX = e.clientX
+    apply()
+  }
+  const endDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (drag.current?.id === e.pointerId) drag.current = null
+  }
   const isInView = useInView(ref, { once: true, margin: "-100px" })
 
   return (
@@ -137,24 +182,21 @@ export default function Skills() {
                 WebkitMaskImage: "linear-gradient(to right, transparent, black 8%, black 92%, transparent)",
               }}
             >
-              {[
-                { items: techStack, reverse: false },
-              ].map((row, rowIndex) => (
+              {[techStack].map((items, rowIndex) => (
                 <div
                   key={rowIndex}
-                  className={`carousel-track flex min-w-max animate-scroll-mobile md:animate-scroll hover:[animation-play-state:paused] motion-reduce:animate-none ${
-                    row.reverse ? "[animation-direction:reverse]" : ""
-                  }`}
-                  tabIndex={0}
-                  onMouseDown={e => e.currentTarget.classList.add('paused')}
-                  onMouseUp={e => e.currentTarget.classList.remove('paused')}
-                  onMouseLeave={e => e.currentTarget.classList.remove('paused')}
-                  onTouchStart={e => e.currentTarget.classList.add('paused')}
-                  onTouchEnd={e => e.currentTarget.classList.remove('paused')}
+                  ref={trackRef}
+                  className="carousel-track flex min-w-max cursor-grab active:cursor-grabbing select-none will-change-transform"
+                  style={{ touchAction: "pan-y" }}
+                  onPointerDown={onPointerDown}
+                  onPointerMove={onPointerMove}
+                  onPointerUp={endDrag}
+                  onPointerCancel={endDrag}
+                  onDragStart={e => e.preventDefault()}
                 >
                   {/* Rendered twice for a seamless loop */}
                   {[0, 1].map(copy =>
-                    row.items.map((tech) => (
+                    items.map((tech) => (
                       <div
                         key={`${rowIndex}-${copy}-${tech.name}`}
                         aria-hidden={copy === 1}
