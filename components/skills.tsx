@@ -129,7 +129,7 @@ export default function Skills() {
               </div>
             </div>
             
-            {/* Carousel content: two rows scrolling in opposite directions */}
+            {/* Carousel content: single scrolling row */}
             <div
               className="relative overflow-hidden py-3 sm:py-4 md:py-6 rounded-xl space-y-3 md:space-y-4"
               style={{
@@ -139,7 +139,6 @@ export default function Skills() {
             >
               {[
                 { items: techStack, reverse: false },
-                { items: [...techStack].reverse(), reverse: true },
               ].map((row, rowIndex) => (
                 <div
                   key={rowIndex}
