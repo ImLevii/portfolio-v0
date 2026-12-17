@@ -265,3 +265,26 @@ model SupportCategory {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
+
+model ContactMessage {
+  id         String    @id @default(cuid())
+  name       String
+  email      String
+  subject    String
+  message    String    @db.Text
+  status     String    @default("NEW") // NEW, READ, REPLIED, ARCHIVED
+  starred    Boolean   @default(false)
+  isSpam     Boolean   @default(false)
+  tags       String[]
+  notes      String?   @db.Text // Private admin notes
+  ip         String?
+  userAgent  String?
+  referrer   String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  readAt     DateTime?
+  repliedAt  DateTime?
+
+  @@index([status, createdAt])
+  @@index([ip, createdAt])
+}

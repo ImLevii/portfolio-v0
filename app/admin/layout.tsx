@@ -13,11 +13,12 @@ export const metadata: Metadata = {
 /** Sidebar badge counts. Cheap COUNT queries; never block the admin on failure. */
 async function getBadges(): Promise<AdminBadges> {
     try {
-        const [pendingOrders, openTickets] = await Promise.all([
+        const [pendingOrders, openTickets, newMessages] = await Promise.all([
             db.order.count({ where: { status: "pending" } }),
             db.ticket.count({ where: { status: { not: "CLOSED" } } }),
+            db.contactMessage.count({ where: { status: "NEW", isSpam: false } }),
         ])
-        return { pendingOrders, openTickets }
+        return { pendingOrders, openTickets, newMessages }
     } catch {
         return {}
     }

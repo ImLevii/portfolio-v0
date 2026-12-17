@@ -241,6 +241,7 @@ export default function Contact() {
     email: "",
     subject: "",
     message: "",
+    website: "", // honeypot
   })
 
   const [loading, setLoading] = useState(false)
@@ -269,6 +270,7 @@ export default function Contact() {
           email: "",
           subject: "",
           message: "",
+          website: "",
         })
       } else {
         setStatus({ type: 'error', message: data.error || 'Failed to send message.' })
@@ -310,6 +312,8 @@ export default function Contact() {
           >
             <AnimatedFormBg />
             <form onSubmit={handleSubmit} className="card p-8 relative z-10 bg-white/10 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl overflow-hidden transition-all duration-300">
+              {/* Honeypot: hidden from people, bots fill it in */}
+              <input type="text" name="website" value={formData.website} onChange={handleChange} tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 opacity-0" />
               <div className="grid md:grid-cols-2 gap-6 mb-6">
                 <div className="relative">
                   <UniqueUserIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-[#ff3b3b]/80 h-5 w-5 pointer-events-none" />

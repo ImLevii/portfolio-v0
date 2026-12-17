@@ -4,6 +4,7 @@ import {
     FolderKanban,
     GalleryHorizontalEnd,
     Headphones,
+    Inbox,
     LayoutDashboard,
     Megaphone,
     MessageSquare,
@@ -16,7 +17,7 @@ import {
     type LucideIcon,
 } from "lucide-react"
 
-export type AdminBadgeKey = "pendingOrders" | "openTickets"
+export type AdminBadgeKey = "pendingOrders" | "openTickets" | "newMessages"
 export type AdminBadges = Partial<Record<AdminBadgeKey, number>>
 
 export type AdminNavLink = { href: string; label: string; icon: LucideIcon; badge?: AdminBadgeKey; keywords?: string }
@@ -42,6 +43,7 @@ export const ADMIN_NAV: { title: string; links: AdminNavLink[] }[] = [
             { href: "/admin/customers", label: "Users & Roles", icon: Users, keywords: "customers members permissions" },
             { href: "/admin/chat", label: "Live Chat", icon: MessageSquare, keywords: "broadcast announcement" },
             { href: "/admin/sponsored", label: "Sponsored", icon: Megaphone, keywords: "ads messages" },
+            { href: "/admin/messages", label: "Messages", icon: Inbox, badge: "newMessages", keywords: "contact form inbox email" },
             { href: "/admin/support", label: "Support Hub", icon: Headphones, badge: "openTickets", keywords: "tickets help" },
         ],
     },
